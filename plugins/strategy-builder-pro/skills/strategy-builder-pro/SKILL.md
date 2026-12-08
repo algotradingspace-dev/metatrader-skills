@@ -48,7 +48,8 @@ Use when the user wants to:
 - know whether a collection's strategies hold on unseen data, recalculate a collection on other dates, compare years;
 - run Walk Forward, Monte Carlo, Multi Market or the Optimizer on a strategy;
 - export a strategy as an expert advisor and compare the builder's backtest with MetaTrader 5;
-- backtest any strategy properly in MetaTrader 5 (`references/metatrader-backtest.md`).
+- check an export in MetaTrader 5 (summary in `references/metatrader-backtest.md`; the full guide and running the
+  Strategy Tester through MetaTrader's own MCP are in the `metatrader-ai` plugin).
 
 Do NOT use for:
 - writing or debugging MQL5 by hand (use the MQL5 development skills);
@@ -179,7 +180,7 @@ only validate after (Monte Carlo, Multi Market). Fix the pass rules in `RUN.md` 
 
 **7. MetaTrader last, on the hold-out only.** Export the few survivors (`ui_export_expert` with the strategy
 `document` and `market`) and test them in MetaTrader 5 on the hold-out years, on at least two brokers. Follow
-`references/metatrader-backtest.md`. In short:
+`references/metatrader-backtest.md` (full guide and the tester's MCP flow: the `metatrader-ai` plugin). In short:
 
 | Strategy (read its `strategy` document) | Tester model |
 |---|---|
@@ -257,7 +258,7 @@ pages, handles and state keys in `references/mcp-operation.md`.
 
 | File | Contents | Read when |
 |---|---|---|
-| `references/metatrader-backtest.md` | How to backtest a strategy properly in MetaTrader 5: model choice, settings, per-year and per-broker comparison, the spread-filter caveat | Before any MetaTrader test |
+| `references/metatrader-backtest.md` | MetaTrader 5 testing rules for SBP exports, in short; the full guide is in the `metatrader-ai` plugin | Before any MetaTrader test |
 | `references/settings-and-defaults.md` | Generator, criteria, template and collection settings: default, recommendation, what is known | Designing a run |
 | `references/mcp-operation.md` | Pages, option ids, click handles, state keys, background jobs, exports | Any `ui_*` call you are unsure of |
 | `assets/RUN.template.md` | The run plan and log | Step 0 |

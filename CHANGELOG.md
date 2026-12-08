@@ -3,11 +3,23 @@
 ## [Unreleased]
 
 ### Changed
+- "How to backtest a strategy properly in MetaTrader 5" moved from
+  `strategy-builder-pro` to `metatrader-ai`; the SBP skill keeps a short summary
+  at the old path and links to the full guide.
 - The marketplace is now named **`trader-skills`** (was `metatrader-skills`):
   install plugins as `<plugin>@trader-skills`. The README explains how to move
   over from the old name.
 
 ### Added
+- **metatrader-ai** plugin — MetaTrader 5's AI features: connecting Claude Code to
+  the terminal's and MetaEditor's own MCP servers (one port per terminal), keeping
+  the AI away from real trades (the Trading setting, why `mcp_trade_allowed` can't
+  be trusted, deny rules for the order tools), backtests and optimizations that
+  tell the truth (read the tester journal: a refused run returns the previous
+  run's report; optimization inputs only in the XML report), writing and compiling
+  through MetaEditor, and MetaTrader's AI Assistant on your own model. Includes a
+  grouped reference of all 130 tools and `scripts/mt5mcp.py`. No `.mcp.json`: the
+  servers are local to the MetaTrader PC, with a port and key per terminal.
 - **strategy-builder-pro** plugin — Strategy Builder Professional (SBP) through
   its Sai MCP server: an `sbp` MCP server (`.mcp.json`, key from `SBP_MCP_KEY`),
   and the `strategy-builder-pro` skill with the operating rules (inspect → act →
