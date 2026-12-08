@@ -9,7 +9,7 @@ backtesting, code protection and licensing, and MQL4-to-MQL5 migration.
 ## Usage
 
 ```bash
-claude plugin install mql-developer@metatrader-skills
+claude plugin install mql-developer@trader-skills
 ```
 
 The skill exposes a routing table in `SKILL.md`; Claude loads only the

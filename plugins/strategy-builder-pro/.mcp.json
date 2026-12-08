@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "sbp": {
+      "type": "http",
+      "url": "${SBP_MCP_URL:-https://sai.forexsb.com/mcp}",
+      "headers": {
+        "Authorization": "Bearer ${SBP_MCP_KEY}"
+      }
+    }
+  }
+}

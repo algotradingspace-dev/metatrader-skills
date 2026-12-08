@@ -12,8 +12,8 @@ and journal monitoring.
 ## Usage
 
 ```bash
-claude plugin marketplace add algotradingspace-dev/metatrader-skills   # once
-claude plugin install metatrader-platform@metatrader-skills
+claude plugin marketplace add algotradingspace-dev/trader-skills   # once
+claude plugin install metatrader-platform@trader-skills
 ```
 
 Then reference skills by name in your prompts (e.g. "use metatrader-python").

@@ -1,67 +1,146 @@
-# MetaTrader Skills
+# Trader Skills
 
-A curated marketplace of **Claude Code agent skills** for MetaTrader 4/5
-and MQL5 development. Each plugin bundles structured expertise that makes
-Claude Code proficient in trading-specific domains — from EA architecture
-and risk management to platform automation and backtest analytics.
+A marketplace of **Claude Code plugins for traders**: MetaTrader 4/5 and MQL5
+development, platform automation, backtest research, and
+**Strategy Builder Professional (SBP)** driven through its own MCP server.
+Each plugin bundles structured expertise (skills, and where useful an MCP
+server) that makes Claude Code proficient in one trading area.
+
+> This repository was called `metatrader-skills`; the marketplace is now named
+> `trader-skills`. If you added the old one, remove it and add this one again
+> (see [Moving from metatrader-skills](#moving-from-metatrader-skills)).
 
 ## Quick start
 
-Add the marketplace once, then install plugins from it. `claude plugin install`
-takes one plugin at a time, written `<plugin>@metatrader-skills`.
+Inside Claude Code:
+
+```text
+/plugin marketplace add algotradingspace-dev/trader-skills
+/plugin install strategy-builder-pro@trader-skills
+/plugin install metatrader-research@trader-skills
+/reload-plugins
+```
+
+From a terminal, the same with the CLI (`claude plugin install` takes one plugin
+at a time, written `<plugin>@trader-skills`):
 
 ```bash
 # 1. Add the marketplace
-claude plugin marketplace add algotradingspace-dev/metatrader-skills
+claude plugin marketplace add algotradingspace-dev/trader-skills
 
 # 2. Install the plugins you want
-claude plugin install mql5-development@metatrader-skills
-claude plugin install mql-developer@metatrader-skills
-claude plugin install metatrader-platform@metatrader-skills
-claude plugin install metatrader-research@metatrader-skills
-claude plugin install mt5-httpapi@metatrader-skills
-claude plugin install trading-fundamentals@metatrader-skills
-claude plugin install trading-web-systems@metatrader-skills
+claude plugin install strategy-builder-pro@trader-skills
+claude plugin install mql5-development@trader-skills
+claude plugin install mql-developer@trader-skills
+claude plugin install metatrader-platform@trader-skills
+claude plugin install metatrader-research@trader-skills
+claude plugin install mt5-httpapi@trader-skills
+claude plugin install trading-fundamentals@trader-skills
+claude plugin install trading-web-systems@trader-skills
 ```
 
 To install all of them in one go:
 
 ```bash
 # macOS / Linux
-for p in mql5-development mql-developer metatrader-platform metatrader-research \
-         mt5-httpapi trading-fundamentals trading-web-systems; do
-  claude plugin install "$p@metatrader-skills"
+for p in strategy-builder-pro mql5-development mql-developer metatrader-platform \
+         metatrader-research mt5-httpapi trading-fundamentals trading-web-systems; do
+  claude plugin install "$p@trader-skills"
 done
 ```
 
 ```bat
 :: Windows Command Prompt (use %%p instead of %p inside a .bat file)
-for %p in (mql5-development mql-developer metatrader-platform metatrader-research mt5-httpapi trading-fundamentals trading-web-systems) do claude plugin install %p@metatrader-skills
+for %p in (strategy-builder-pro mql5-development mql-developer metatrader-platform metatrader-research mt5-httpapi trading-fundamentals trading-web-systems) do claude plugin install %p@trader-skills
 ```
 
 ```powershell
 # Windows PowerShell
-"mql5-development","mql-developer","metatrader-platform","metatrader-research","mt5-httpapi","trading-fundamentals","trading-web-systems" | ForEach-Object { claude plugin install "$_@metatrader-skills" }
+"strategy-builder-pro","mql5-development","mql-developer","metatrader-platform","metatrader-research","mt5-httpapi","trading-fundamentals","trading-web-systems" | ForEach-Object { claude plugin install "$_@trader-skills" }
 ```
 
 Notes:
 
-- Add `--scope user` (every project), `--scope project` or `--scope local` to
-  choose where a plugin is installed.
+- Add `--scope user` (every project), `--scope project` (this project, shared
+  through `.claude/settings.json`) or `--scope local` to choose where a plugin
+  is installed. To use SBP in one project only, install it with `--scope project`
+  from that project's folder.
 - `mt5-httpapi` installs but declares settings it needs, one of them required.
-  Set them with `/plugin configure mt5-httpapi@metatrader-skills` inside Claude
+  Set them with `/plugin configure mt5-httpapi@trader-skills` inside Claude
   Code, or pass `--config KEY=VALUE` to `claude plugin install`.
 - `claude plugin list` shows what is installed. If a marketplace ever reports
   "already added", run `claude plugin marketplace list` to see what is really
-  registered, and `claude plugin marketplace update metatrader-skills` to refresh it.
+  registered, and `claude plugin marketplace update trader-skills` to refresh it.
 - Working from a local checkout of this repository? Register it with
   `claude plugin marketplace add ./` from the repo root, then use the same
-  `claude plugin install <plugin>@metatrader-skills` commands.
+  `claude plugin install <plugin>@trader-skills` commands.
+
+## Environment variables
+
+| Variable | Plugin | Required | What it is |
+|---|---|---|---|
+| `SBP_MCP_KEY` | strategy-builder-pro | yes | Your SBP MCP key: SBP → **Settings → SBP MCP server** → create a key. Used by the plugin's `sbp` MCP server and its `sbp.py` script |
+| `SBP_DEVICE` | strategy-builder-pro | when more than one SBP tab is online for your account | The label of the SBP tab this project should drive |
+| `SBP_MCP_URL` | strategy-builder-pro | no | Defaults to `https://sai.forexsb.com/mcp` |
+
+Set them in your shell profile (`export SBP_MCP_KEY=...`; on Windows
+`setx SBP_MCP_KEY ...`) and restart Claude Code. Never put a key in a file you
+commit, in a chat, or on a command line. `mt5-httpapi` takes its settings through
+`/plugin configure` instead (see above).
+
+## Working with SBP in its own browser tab
+
+The `strategy-builder-pro` plugin drives a running SBP app in your browser
+through SBP's **Sai MCP server**; nothing runs on your PC except the browser tab.
+
+1. Open SBP (builder.algotradingspace.com or sbp.forexsb.com) in a browser tab
+   of its own and leave it open while Claude works. Do not reload it during a
+   background job (generator, recalculation, validation).
+2. In that tab: **Settings → SBP MCP server**. Create a key, connect the tab and
+   give it a label you will recognise. Use one key per project or person: a key
+   has one rate limit, shared by everything that uses it.
+3. Set `SBP_MCP_KEY` (and `SBP_DEVICE` = the tab's label if another SBP tab is
+   online for your account, for example a long run on another PC), then start
+   Claude Code in your project.
+4. Check: `/mcp` shows `sbp` connected; ask "list my SBP devices" and your tab
+   is online.
+5. Ask for the work, for example "plan an SBP generation run for EURUSD H1 with
+   2025–2026 as the hold-out". The skill reads the app's state before it acts,
+   drives only your tab, and keeps one call at a time per tab.
+
+Deleting anything through the server needs **Allow destructive actions** ticked
+in SBP's MCP settings. Leave it off; tick it only for a deletion you approved,
+and untick it afterwards.
+
+## How to backtest a strategy properly in MetaTrader 5
+
+The full guide is in the SBP skill:
+[`metatrader-backtest.md`](./plugins/strategy-builder-pro/skills/strategy-builder-pro/references/metatrader-backtest.md).
+The short version:
+
+1. **Choose the model from the strategy, before testing.** Entry and exit only
+   at the bar open → **Open prices only**. Any level entry or exit (bands,
+   channels, moving average, previous high/low: anything that fills inside a
+   bar), trailing stops or tight targets → **Every tick based on real ticks**,
+   and the report must read "100% real ticks". Generated "Every tick" only for
+   labelled experiments. **Never 1-minute OHLC** for anything that acts inside a
+   bar: it is wrong in both directions.
+2. **Make the settings equal** to the backtest you compare with: deposit,
+   currency, leverage, sizing, costs (a demo server may charge no commission).
+3. **Test on data nothing was selected on**: the hold-out years after the
+   generator's cut, not the years it was fitted to.
+4. **At least two brokers.**
+5. **Compare trades and net per year and per broker**, not only totals. A period
+   with no trades on one broker is a spread filter or missing history; a
+   strategy's max-spread filter set in points may block every entry on a broker
+   with wider spreads. Set it from your broker's real spread and report it.
+6. **Write the model, broker data and window next to every number.**
 
 ## Available plugins
 
 | Plugin | Description |
 |--------|-------------|
+| [strategy-builder-pro](./plugins/strategy-builder-pro) | Strategy Builder Professional through its Sai MCP server: operating the app, research with a real hold-out, MetaTrader 5 backtests done properly |
 | [mql5-development](./plugins/mql5-development) | EA architecture, risk engine, signal generation, market regime, trade management |
 | [mql-developer](./plugins/mql-developer) | MQL4 **and** MQL5 language/API reference, indicators & UI, migration (vendored from ThomasPraun/mql-developer) |
 | [metatrader-platform](./plugins/metatrader-platform) | MT4/5 platform ops, Python API, journal monitoring |
@@ -69,6 +148,18 @@ Notes:
 | [metatrader-research](./plugins/metatrader-research) | Backtest methodology, performance analytics, experiment tracking |
 | [trading-fundamentals](./plugins/trading-fundamentals) | Forex macro fundamentals reference (CPI, NFP, GDP, PMI, rate decisions) |
 | [trading-web-systems](./plugins/trading-web-systems) | TypeScript/React fintech engineering, WebSocket market data, trading dashboards |
+
+## Moving from metatrader-skills
+
+The marketplace's name changed from `metatrader-skills` to `trader-skills`, so
+plugins installed as `<plugin>@metatrader-skills` keep their old copy until you
+switch:
+
+```bash
+claude plugin marketplace remove metatrader-skills
+claude plugin marketplace add algotradingspace-dev/trader-skills
+claude plugin install <plugin>@trader-skills
+```
 
 ## Adding skills
 

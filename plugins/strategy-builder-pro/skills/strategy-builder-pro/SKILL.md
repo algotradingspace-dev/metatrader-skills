@@ -1,0 +1,269 @@
+---
+name: strategy-builder-pro
+description: >
+  Operates Strategy Builder Professional (SBP) through its Sai MCP server and runs strategy research with it
+  properly: generator runs, collections, hold-out years, robustness stages, exporting expert advisors and testing
+  them in MetaTrader 5 with the right model. Trigger: "SBP", "Strategy Builder", "generate strategies",
+  "generator template", "collection recalculate", "out of sample", "backtest in MetaTrader 5".
+---
+
+# Strategy Builder Professional (SBP)
+
+## Purpose
+
+SBP is a browser app (builder.algotradingspace.com, sbp.forexsb.com) that composes trading strategies from
+indicators, backtests them on bar data, validates them and exports them as MetaTrader 5 expert advisors. Its **Sai MCP
+server** lets an AI assistant drive the running app in your browser tab: change settings, start the generator,
+recalculate a collection, export strategies. This skill is the operating manual and the research method.
+
+The method matters more than the buttons. A generator always finds strategies that look good on the data it searched;
+that proves nothing. Runs that skip the steps below typically end with "robust" strategies that lose on the next
+year. The method judges every idea on data the generator never saw, asks the family question first ("do most
+strategies of this kind keep working?") and only then looks at single strategies, with MetaTrader last.
+
+No method guarantees profitable strategies. A family that fails is a normal, useful result: found in an hour instead
+of after months of live trading. All results are hypothetical backtests; past performance does not guarantee future
+results.
+
+## Setup (once per machine)
+
+1. In SBP open **Settings → SBP MCP server**, create a key for this tab and connect the tab. Give the tab a label
+   you will recognise. Each person or project uses its own key: a key has one rate limit, shared by every process
+   that uses it.
+2. Put the key in your environment, never in a file you commit, a chat or a command line:
+   `export SBP_MCP_KEY=...` in your shell profile (Windows: `setx SBP_MCP_KEY ...`), then restart Claude Code.
+   The plugin's MCP server `sbp` reads it; so does `scripts/sbp.py`.
+3. If more than one SBP tab is online for your account (another project, another PC), also set
+   `SBP_DEVICE=<label of your tab>`. Never drive a tab you were not told to use: someone else's job may be running.
+4. Check: `/mcp` shows `sbp` connected; `sbp_list_devices` lists your tab as online;
+   `python3 scripts/sbp.py devices` agrees.
+
+Tool names below are the server's own (`sbp_list_devices`, `ui_inspect`, `kb_search`); your client may prefix them
+(for this plugin: `mcp__plugin_strategy-builder-pro_sbp__…`).
+
+## When to use / When NOT to use
+
+Use when the user wants to:
+- generate strategies in SBP, design a generator run or a template, or pick settings for one;
+- know whether a collection's strategies hold on unseen data, recalculate a collection on other dates, compare years;
+- run Walk Forward, Monte Carlo, Multi Market or the Optimizer on a strategy;
+- export a strategy as an expert advisor and compare the builder's backtest with MetaTrader 5;
+- backtest any strategy properly in MetaTrader 5 (`references/metatrader-backtest.md`).
+
+Do NOT use for:
+- writing or debugging MQL5 by hand (use the MQL5 development skills);
+- reading MetaTrader reports on their own (use `metatrader-research:backtest-analysis`);
+- trading advice: which strategy to trade live, with what money, is the user's decision.
+
+## Core guidance
+
+### Rules that make the result honest
+
+1. **Write the run plan before anything runs** (`assets/RUN.template.md`): question, data, training window, hold-out
+   years, generator settings, every pass rule. A threshold chosen after seeing results is not a threshold.
+2. **Imported broker data.** Generate on data imported from the broker's own MetaTrader terminal. The app's
+   provided data uses one fixed clock label with no summer time: fine for a first look at strategies without clock
+   rules, one hour off for half the year for strategies with entry hours, session or Friday rules.
+3. **A real hold-out.** Generate on data that ends at a cut; the first test of anything is on untouched data after
+   it. The generator's own out-of-sample share is a filter (thousands of candidates are accepted and ranked on it),
+   not a hold-out.
+4. **No plain generations.** A generation is followed by the hold-out read and, for a family that holds, the
+   robustness stages. A collection nobody judged on unseen data is not a result.
+5. **Family first, then beat luck.** If most records of a template lose in most unseen years, the template is
+   closed: robustness stages do not find the exceptions (they only ever see the fitted window). A strategy filter is
+   worth something only if it passes clearly more records than luck would.
+6. **No setting on trust.** Defaults favour speed. Read what each does (`kb_search`, `sbp_help`) and write down what
+   you chose and why (`references/settings-and-defaults.md`).
+7. **MetaTrader last, with the model the strategy needs** (section "MetaTrader" below). Never 1-minute OHLC.
+
+### Operating the app
+
+- **Inspect → act → verify.** `ui_inspect view=state` returns numbers and flags in `data.values`, tables in
+  `data.tables`, the page's document in `data.domain`. Read values there, not from the prose message. Identifiers are
+  stable; find a handle with `ui_find query=…`, never guess one.
+- `ui_navigate destination=<page>` (`generator`, `collection`, `strategy-editor`, `data-horizon`, `data-statistics`,
+  `data-import`, `strategy-monte-carlo`, `strategy-multi-market`, `strategy-walk-forward`, `strategy-optimizer`;
+  `ui_list_screens` lists all). `ui_set_option option=… value="…"` (values are strings), `ui_click target=…`.
+- **`ui_apply_document`** writes a whole document in one call, all or nothing: `strategy`, `generator-config`,
+  `collection-records`, `workflow`, and the run documents `optimizer-run`, `walk-forward-run`, `monte-carlo-run`,
+  `multi-market-run`. `completed` and `unchanged` succeed; `invalid` applied nothing (read `data.issues`, which
+  usually names the right field); `blocked` means the page owns its state right now: wait until `busy` is false and
+  retry the document, never fall back to setting single controls.
+- **Background jobs**: Generator, Optimizer, Walk Forward, Monte Carlo, Multi Market and collection Recalculate. Start,
+  then loop `ui_get_operation_status wait_seconds=15` until idle, then read the state. Leaving a page is fine; reloading
+  the tab during a job is not.
+- **Each page has its own market.** The Generator (`market-server`, `market-symbol`, `market-period`), the Editor and
+  each Data page keep separate selectors. After changing one, wait until `busy` is false and check
+  `data.domain.market` before reading results: an early read returns the previous market's numbers.
+- **Some pages save only when you leave them** (Data Horizon, Settings): navigate away, come back, read it again.
+- **`ui_export_collection` exports the active collection.** Load it first (`load-collection-<server>-<symbol>-<period>`,
+  lower case, hyphens) and check the market inside the exported file. `scripts/export_collection.py` does both.
+- **Rate limit and device lock.** One key = one rate limit; one tab = one device, and exactly one `ui_*` call runs at a
+  time per device. A burst of calls (a documentation crawl beside a running job) gets the key rate-limited (HTTP 429)
+  and breaks the job; two scripts on one tab navigate each other's pages away. Drive the app from scripts through
+  `scripts/sbp.py`: it paces every request of a key across processes, waits out 429, locks the device per call and
+  lets a long job own the device (`with s.own_device('what'):`). Check `python3 scripts/sbp.py who` before starting.
+  When you call the MCP tools directly instead, make one call at a time and never while a script owns the device.
+- **Destructive actions are off by default.** The key cannot delete anything unless the user ticks Settings → SBP MCP
+  server → "Allow destructive actions". Delete only what the user approved, export a backup first, and ask the user
+  to untick it afterwards. Never create, pair or revoke keys, and never ask for a key or type one.
+- **Compile quota.** `ui_export_expert` compiles on the server against an hourly quota. `ui_inspect_expert` checks a
+  strategy first without spending quota; reuse compiled files (`ui_fetch_expert`).
+
+### The research method
+
+One run = one template (one family of ideas) on one data cut, in its own folder with its own `RUN.md`.
+
+**0. Run plan.** Copy `assets/RUN.template.md` into a new run folder and fill section 2 before anything runs.
+
+**1. Pre-flight each market** (`scripts/preflight.py` reads all of it, changes nothing):
+- Data Statistics: bars, first and last date, spread. Spread rows all 0 means the file carries no spread: every
+  backtest would be free of its main cost. Stop and re-import.
+- Symbol Settings: swap long/short, commission type and value, minimum spread. These are the costs the builder
+  charges; MetaTrader charges the terminal's own. Read twice a few seconds apart: right after a symbol change the
+  page can still show the previous symbol's values.
+- Data Horizon: Max data bars is on at 100,000 by default and silently cuts long histories; the end date is
+  exclusive; the page saves on leave. Read the Generator's `generator-data-summary` afterwards: it must show the
+  window you meant.
+- Settings: account currency, initial balance and leverage equal to the MetaTrader test you will compare with.
+
+**2. Fidelity of the template (first use of a template).** The builder is a bar model: inside a bar it knows open,
+high, low, close and one spread. It checks stops and targets against the bar's range, moves a trailing stop once per
+bar at the bar open, and guesses the order when two levels sit inside one bar. Strategies whose result is made inside
+bars (level entries, tight targets, trailing stops) can look far better than MetaTrader pays; bar-open entries with
+fixed stop and target track it closely. So: generate for a few minutes, export 3–5 records, test them in MetaTrader on
+the **same training window** with the model from `references/metatrader-backtest.md`, compare trades and net profit.
+Go if net profit is within about ±25 % and trades within about ±10 %; otherwise change the template (fewer intrabar
+dependencies) or stop. Read a training-window gap with care: records picked for their builder profit carry the
+builder's luck, so part of any gap is selection; the unbiased comparison is on the hold-out.
+
+**3. Generate ideas, not numbers.**
+- A template that pins entry point, exit and protections leaves only numbers free: the run becomes a parameter
+  optimisation and the collection fills with one idea. Leave structure free (pools for entry rules, exits, optional
+  features) or switch on `collection-detect-similar-rules` (open `toggle-collection-correlation` first).
+- Acceptance needs every criterion of every window. Apply the whole `generator-config` document and compare the
+  returned `canonical` criteria with what you sent: an unknown criterion id is dropped without an error.
+- The collection keeps the top `collection-capacity` records **by its sort criterion** (default: full-period net
+  profit). Choose the sort on purpose; it decides what survives.
+- The seed is new every run and moves results more than most settings: compare settings over at least three runs
+  each, never one. A run that accepts nothing is a normal outcome.
+- Before every start read `generator-data-summary` and refuse to start unless it shows the training window.
+- Record calculated, accepted, kept, the seed and how many distinct structures the kept records have; export the
+  collection (training statistics) before anything else touches it.
+
+**4. Read the hold-out, one calendar year at a time, inside the builder.** For each unseen year Y: Data Horizon start
+about 60 days before 1 January Y (indicator warm-up), trade start 1 January Y, end 1 January Y+1; leave the page and
+read it back; switch automatic correlation removal off (records vanish otherwise); Recalculate the collection; wait;
+export to `Y.collection.json`. A record's own OOS columns are not the hold-out: its boundary is the generator's
+in-sample/out-of-sample split. When done, **set the training window again and read it back**, or the next generation
+fits the hold-out. Recalculating costs no compile quota and judges the whole family at once.
+
+**5. Judge the family before any single strategy.** `scripts/year_table.py` prints, per year, the share of
+profitable records and their summed net; the family verdict; how many records pass the strategy rule against how many
+luck alone would pass; and next-year reads (pick on the years so far, read the next one). If the family does not
+hold, close it and log why. Statistics that count only the kept records (a Reality Check or Deflated Sharpe on the
+best) are fooled by the generator's selection, because it tried far more candidates than it kept; a probability of
+backtest overfitting (CSCV) on the training curves of the whole collection is the safer luck gate.
+
+**6. Robustness stages, only for a family that holds.** Tools that modify first (Optimizer, Walk Forward), tools that
+only validate after (Monte Carlo, Multi Market). Fix the pass rules in `RUN.md` first.
+- Walk Forward: set real out-of-sample criteria; the default (net profit ≥ 0) passes almost anything. "Accept"
+  replaces the record with the last segment's strategy.
+- Monte Carlo: tick the execution variations (`mc-skip-entries`, `mc-skip-exits`, `mc-random-close`, off by default;
+  a group with none ticked reads 0 of 0) and give each group at least 25 tests. A wide gap between the Pessimistic and
+  Optimistic lines means the backtest is a range, not a number.
+- Multi Market: related markets first, then the same symbol on a second imported broker. Row 1 is always the Editor's
+  own market; "No data" is not a failure.
+- If the Workflow page is available (`sbp_help workflow`), a `workflow` document can chain the stages; otherwise
+  apply the strategy to the Editor and drive each page.
+
+**7. MetaTrader last, on the hold-out only.** Export the few survivors (`ui_export_expert` with the strategy
+`document` and `market`) and test them in MetaTrader 5 on the hold-out years, on at least two brokers. Follow
+`references/metatrader-backtest.md`. In short:
+
+| Strategy (read its `strategy` document) | Tester model |
+|---|---|
+| `entryPoint.id` and `exitPoint.id` both `barOpen` (fixed SL/TP in pips are fine) | **Open prices only** |
+| Any level entry or exit (bands, channels, moving average, fractal, previous high/low, round number: anything that fills inside a bar), trailing stops, tight targets | **Every tick based on real ticks**; the report must read "100% real ticks" |
+| Experiments only, when real ticks are missing or too slow | Every tick (generated); label every number with it |
+
+Never 1-minute OHLC for anything that acts inside a bar: it misleads in both directions (it fills level entries far
+beyond the level, and it can overstate tight trailing exits many times over). Then read the result **per year and per
+broker**, trades and net, not only the totals.
+
+## Code patterns
+
+Tool calls are written `tool {arguments}`.
+
+```text
+# Data Horizon to one unseen year (the page saves on leave: read it back)
+ui_navigate   {"destination": "data-horizon"}
+ui_set_option {"option": "max-bars-enabled",    "value": "false"}
+ui_set_option {"option": "duration-enabled",    "value": "false"}
+ui_set_option {"option": "start-time-enabled",  "value": "true"}
+ui_set_option {"option": "start-time",          "value": "2024-11-01"}
+ui_set_option {"option": "trade-start-enabled", "value": "true"}
+ui_set_option {"option": "trade-start",         "value": "2025-01-01"}
+ui_set_option {"option": "end-time-enabled",    "value": "true"}
+ui_set_option {"option": "end-time",            "value": "2026-01-01"}
+ui_navigate   {"destination": "generator"}
+ui_navigate   {"destination": "data-horizon"}
+ui_inspect    {"view": "state"}     # data.domain.settings: startTime, tradeStartTime, endTime (ms)
+```
+
+```python
+# Scripted: one job owns the device; every call is paced and locked
+import os, sys
+sys.path.insert(0, os.path.join(SKILL_DIR, 'scripts'))   # SKILL_DIR = this skill's folder
+from sbp import Sbp
+s = Sbp()                                    # SBP_MCP_KEY (+ SBP_DEVICE) from the environment
+with s.own_device('recalculate EURUSD H1 for 2025'):
+    s.ui('ui_navigate', destination='collection')
+    s.ui('ui_click', target='load-collection-meta-trader-demo-eurusd-h1')
+    s.ui('ui_click', target='recalculate-collection')
+    while s.ui('ui_get_operation_status', wait_seconds=15).get('data', {}).get('values', {}).get('collection-recalculate-running'):
+        pass
+```
+
+```bash
+python3 scripts/sbp.py devices                     # which tabs are online, by label
+python3 scripts/sbp.py who                         # does a job own the device right now?
+python3 scripts/preflight.py run/ "MetaTrader Demo" H1 EURUSD GBPUSD
+python3 scripts/export_collection.py "MetaTrader Demo" EURUSD H1 run/collections/EURUSD-H1.train.collection.json
+python3 scripts/year_table.py --train run/collections/EURUSD-H1.train.collection.json --years run/years/ \
+    --forward 2022,2023,2024,2025,2026 --backward 2011,2012,2013,2014,2015,2016 --json run/verdict.json
+```
+
+The generator configuration document and the collection options are in `references/settings-and-defaults.md`;
+pages, handles and state keys in `references/mcp-operation.md`.
+
+## Common mistakes
+
+- **Trusting the generator's out-of-sample column** or a record's OOS columns as a hold-out.
+- **Judging on one test window.** One year can make any family look good or bad; read each year.
+- **Forgetting to restore the training horizon** after the year reads: the next generation fits the hold-out.
+- **A misspelt criterion id.** Dropped silently; compare the `canonical` document with what you sent.
+- **Lowering collection capacity or switching similar-rule detection on with records present.** Both can prune every
+  market's collection; export first.
+- **Two drivers on one tab**, or a documentation crawl beside a running job on the same key.
+- **Driving the wrong tab** when several are online. Select yours by label (`SBP_DEVICE`).
+- **Reading prose instead of state**, or reading before `busy` is false.
+- **Retrying blindly after a timeout.** The app may have finished the job: read the state, then decide.
+- **Testing intrabar strategies on 1-minute OHLC** in MetaTrader, or bar-open strategies on anything but Open prices.
+- **Comparing totals only.** A month or year with no trades on one broker is a spread filter or missing history.
+- **Generating at scale on numbers nobody checked in MetaTrader** (skipping the fidelity step).
+
+## References
+
+| File | Contents | Read when |
+|---|---|---|
+| `references/metatrader-backtest.md` | How to backtest a strategy properly in MetaTrader 5: model choice, settings, per-year and per-broker comparison, the spread-filter caveat | Before any MetaTrader test |
+| `references/settings-and-defaults.md` | Generator, criteria, template and collection settings: default, recommendation, what is known | Designing a run |
+| `references/mcp-operation.md` | Pages, option ids, click handles, state keys, background jobs, exports | Any `ui_*` call you are unsure of |
+| `assets/RUN.template.md` | The run plan and log | Step 0 |
+| `scripts/sbp.py` | Paced, locked client for the Sai MCP server | Any scripted work |
+| `scripts/preflight.py`, `scripts/export_collection.py`, `scripts/year_table.py` | Pre-flight, collection export, family verdict | Steps 1, 3–5 |
+
+The app's own documentation is available through the server: `kb_search {"query": "..."}`, `kb_read`, `kb_find` and
+`sbp_help {"topic": "..."}`. When a page or field is not covered here, read it there or with `ui_inspect` rather than
+guessing, and write down what you found.
