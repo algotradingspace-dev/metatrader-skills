@@ -2,7 +2,21 @@
 
 ## [Unreleased]
 
+### Changed
+- The marketplace is now named **`trader-skills`** (was `metatrader-skills`):
+  install plugins as `<plugin>@trader-skills`. The README explains how to move
+  over from the old name.
+
 ### Added
+- **strategy-builder-pro** plugin — Strategy Builder Professional (SBP) through
+  its Sai MCP server: an `sbp` MCP server (`.mcp.json`, key from `SBP_MCP_KEY`),
+  and the `strategy-builder-pro` skill with the operating rules (inspect → act →
+  verify, documents, background jobs, rate limit and device lock, the
+  destructive-actions switch), the research method (run plan, imported broker
+  data, template fidelity, calendar-year hold-out inside the builder, family
+  verdict against luck, robustness stages, MetaTrader last), a guide on how to
+  backtest a strategy properly in MetaTrader 5, and scripts (`sbp.py` paced and
+  locked client, `preflight.py`, `export_collection.py`, `year_table.py`).
 - **mql5-docs-lookup** skill in `mql5-development` — how to query the official
   MQL5 reference through the Algo Trading Space MCP tools
   (`platform_search_mql5_docs`, `platform_resolve_mql5_symbol`): when to resolve

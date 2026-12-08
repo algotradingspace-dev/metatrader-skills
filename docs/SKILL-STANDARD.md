@@ -1,7 +1,7 @@
 # Skill Authoring Standard
 
 This document defines the contract for authoring and maintaining Claude Code
-skills within the `metatrader-skills` plugin marketplace. Every skill in the
+skills within the `trader-skills` plugin marketplace. Every skill in the
 `skills/` directory of any plugin MUST conform to this standard.
 
 ---

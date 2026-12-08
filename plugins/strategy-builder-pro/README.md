@@ -1,0 +1,46 @@
+# strategy-builder-pro
+
+Work with Strategy Builder Professional (SBP, builder.algotradingspace.com / sbp.forexsb.com) from Claude Code,
+through SBP's own **Sai MCP server**, in a browser tab of your own.
+
+## What it contains
+
+- **MCP server `sbp`** (`.mcp.json`): connects Claude Code to Sai at `https://sai.forexsb.com/mcp` with your key
+  from the environment. Tools: `sbp_list_devices`, `sbp_help`, `kb_search` / `kb_read` / `kb_find`, and the `ui_*`
+  tools that drive your SBP tab.
+- **Skill `strategy-builder-pro`**: how to operate the app (inspect → act → verify, documents, background jobs, the
+  rate limit and the device lock, the destructive-actions switch) and how to run research properly (run plan,
+  imported broker data, template fidelity, generating ideas rather than numbers, calendar-year hold-out read inside
+  the builder, family verdict against luck, robustness stages, MetaTrader last).
+- **How to backtest a strategy properly in MetaTrader 5** (`skills/strategy-builder-pro/references/metatrader-backtest.md`):
+  the tester model from the strategy itself (Open prices only for bar-open strategies, real ticks for level entries
+  and anything that fills inside a bar, never 1-minute OHLC), equal settings, per-year and per-broker comparison and
+  the spread-filter caveat.
+- **Scripts** (Python 3.9+, standard library only): `sbp.py` (paced, locked client for scripted work),
+  `preflight.py`, `export_collection.py`, `year_table.py` (family verdict from collection exports).
+
+## Setup
+
+1. In SBP: **Settings → SBP MCP server**. Create a key for this tab, connect the tab and give it a label.
+2. Set the environment variables, then restart Claude Code:
+
+   | Variable | Required | Meaning |
+   |---|---|---|
+   | `SBP_MCP_KEY` | yes | Your SBP MCP key. Read by the `sbp` MCP server and by `scripts/sbp.py`. Keep it out of files you commit and out of chats |
+   | `SBP_DEVICE` | when more than one SBP tab is online for your account | The label (or device id) of the tab this project drives |
+   | `SBP_MCP_URL` | no | Default `https://sai.forexsb.com/mcp` |
+
+3. Install: `/plugin install strategy-builder-pro@trader-skills` (after adding the marketplace, see the main README).
+4. Check: `/mcp` shows `sbp` connected, and asking "list my SBP devices" shows your tab online.
+
+If `SBP_MCP_KEY` is not set, the server still loads but Sai answers 401 and `/mcp` shows it failing or asking for
+authentication: set the variable and restart.
+
+## Usage
+
+Ask, for example:
+- "Plan an SBP generation run for EURUSD H1 with 2025–2026 as the hold-out."
+- "Read my EURUSD H1 collection year by year and tell me whether the family holds."
+- "Export the three survivors and tell me which MetaTrader 5 model to test each one on."
+
+All results are hypothetical backtests on historical data. Past performance does not guarantee future results.

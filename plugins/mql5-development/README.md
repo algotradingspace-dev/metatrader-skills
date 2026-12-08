@@ -14,8 +14,8 @@ lifecycle from architecture wiring to trade management.
 ## Usage
 
 ```bash
-claude plugin marketplace add algotradingspace-dev/metatrader-skills   # once
-claude plugin install mql5-development@metatrader-skills
+claude plugin marketplace add algotradingspace-dev/trader-skills   # once
+claude plugin install mql5-development@trader-skills
 ```
 
 Then reference skills by name in your prompts (e.g. "use mql5-risk-engine").
