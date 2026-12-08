@@ -17,6 +17,7 @@ Inside Claude Code:
 ```text
 /plugin marketplace add algotradingspace-dev/trader-skills
 /plugin install strategy-builder-pro@trader-skills
+/plugin install metatrader-ai@trader-skills
 /plugin install metatrader-research@trader-skills
 /reload-plugins
 ```
@@ -30,6 +31,7 @@ claude plugin marketplace add algotradingspace-dev/trader-skills
 
 # 2. Install the plugins you want
 claude plugin install strategy-builder-pro@trader-skills
+claude plugin install metatrader-ai@trader-skills
 claude plugin install mql5-development@trader-skills
 claude plugin install mql-developer@trader-skills
 claude plugin install metatrader-platform@trader-skills
@@ -43,7 +45,7 @@ To install all of them in one go:
 
 ```bash
 # macOS / Linux
-for p in strategy-builder-pro mql5-development mql-developer metatrader-platform \
+for p in strategy-builder-pro metatrader-ai mql5-development mql-developer metatrader-platform \
          metatrader-research mt5-httpapi trading-fundamentals trading-web-systems; do
   claude plugin install "$p@trader-skills"
 done
@@ -51,12 +53,12 @@ done
 
 ```bat
 :: Windows Command Prompt (use %%p instead of %p inside a .bat file)
-for %p in (strategy-builder-pro mql5-development mql-developer metatrader-platform metatrader-research mt5-httpapi trading-fundamentals trading-web-systems) do claude plugin install %p@trader-skills
+for %p in (strategy-builder-pro metatrader-ai mql5-development mql-developer metatrader-platform metatrader-research mt5-httpapi trading-fundamentals trading-web-systems) do claude plugin install %p@trader-skills
 ```
 
 ```powershell
 # Windows PowerShell
-"strategy-builder-pro","mql5-development","mql-developer","metatrader-platform","metatrader-research","mt5-httpapi","trading-fundamentals","trading-web-systems" | ForEach-Object { claude plugin install "$_@trader-skills" }
+"strategy-builder-pro","metatrader-ai","mql5-development","mql-developer","metatrader-platform","metatrader-research","mt5-httpapi","trading-fundamentals","trading-web-systems" | ForEach-Object { claude plugin install "$_@trader-skills" }
 ```
 
 Notes:
@@ -82,6 +84,9 @@ Notes:
 | `SBP_MCP_KEY` | strategy-builder-pro | yes | Your SBP MCP key: SBP → **Settings → SBP MCP server** → create a key. Used by the plugin's `sbp` MCP server and its `sbp.py` script |
 | `SBP_DEVICE` | strategy-builder-pro | when more than one SBP tab is online for your account | The label of the SBP tab this project should drive |
 | `SBP_MCP_URL` | strategy-builder-pro | no | Defaults to `https://sai.forexsb.com/mcp` |
+| `MT5_MCP_TOKEN` | metatrader-ai | yes, for the MCP | API key of MetaTrader 5's terminal MCP server (Tools → Options → MCP), on the PC where MetaTrader runs |
+| `MT5_METAEDITOR_MCP_TOKEN` | metatrader-ai | for the code tools | API key of MetaEditor's MCP server |
+| `MT5_MCP_URL`, `MT5_METAEDITOR_MCP_URL` | metatrader-ai | no | Default `http://127.0.0.1:22346/mcp` and `:22345/mcp`; set them when a terminal uses other ports |
 
 Set them in your shell profile (`export SBP_MCP_KEY=...`; on Windows
 `setx SBP_MCP_KEY ...`) and restart Claude Code. Never put a key in a file you
@@ -114,8 +119,10 @@ and untick it afterwards.
 
 ## How to backtest a strategy properly in MetaTrader 5
 
-The full guide is in the SBP skill:
-[`metatrader-backtest.md`](./plugins/strategy-builder-pro/skills/strategy-builder-pro/references/metatrader-backtest.md).
+The full guide is in the `metatrader-ai` plugin:
+[`metatrader-backtest.md`](./plugins/metatrader-ai/skills/metatrader-ai/references/metatrader-backtest.md).
+Running the tests through MetaTrader 5's own MCP server? Always read the tester journal after a run: a run the
+Expert Advisor refuses still answers "ok", and the report tool then returns the previous run's report.
 The short version:
 
 1. **Choose the model from the strategy, before testing.** Entry and exit only
@@ -141,6 +148,7 @@ The short version:
 | Plugin | Description |
 |--------|-------------|
 | [strategy-builder-pro](./plugins/strategy-builder-pro) | Strategy Builder Professional through its Sai MCP server: operating the app, research with a real hold-out, MetaTrader 5 backtests done properly |
+| [metatrader-ai](./plugins/metatrader-ai) | MetaTrader 5's AI features: its MCP servers (tester, journals, MetaEditor compile) and AI Assistant, used safely; how to backtest properly in MT5 |
 | [mql5-development](./plugins/mql5-development) | EA architecture, risk engine, signal generation, market regime, trade management |
 | [mql-developer](./plugins/mql-developer) | MQL4 **and** MQL5 language/API reference, indicators & UI, migration (vendored from ThomasPraun/mql-developer) |
 | [metatrader-platform](./plugins/metatrader-platform) | MT4/5 platform ops, Python API, journal monitoring |
