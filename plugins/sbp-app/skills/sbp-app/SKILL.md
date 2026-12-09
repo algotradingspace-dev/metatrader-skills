@@ -1,5 +1,5 @@
 ---
-name: strategy-builder-pro
+name: sbp-app
 description: >
   Operates Strategy Builder Professional (SBP) through its Sai MCP server and runs strategy research with it
   properly: generator runs, collections, hold-out years, robustness stages, exporting expert advisors and testing
@@ -40,7 +40,7 @@ results.
    `python3 scripts/sbp.py devices` agrees.
 
 Tool names below are the server's own (`sbp_list_devices`, `ui_inspect`, `kb_search`); your client may prefix them
-(for this plugin: `mcp__plugin_strategy-builder-pro_sbp__…`).
+(for this plugin: `mcp__plugin_sbp-app_sbp__…`).
 
 ## When to use / When NOT to use
 
@@ -286,6 +286,7 @@ pages, handles and state keys in `references/mcp-operation.md`.
 | `references/metatrader-backtest.md` | MetaTrader 5 testing rules for SBP exports, in short; the full guide is in the `metatrader-ai` plugin | Before any MetaTrader test |
 | `references/settings-and-defaults.md` | Generator, criteria, template and collection settings: default, recommendation, what is known | Designing a run |
 | `references/mcp-operation.md` | Pages, option ids, click handles, state keys, background jobs, exports | Any `ui_*` call you are unsure of |
+| `references/api.md` | Call shapes verified by scripts: transport, 429 and 504, paging a long state, the generator's data check, Data Horizon read-back, collections, export, one strategy's trades, data checks | Writing a script, or a call answered something unexpected |
 | `assets/RUN.template.md` | The run plan and log | Step 0 |
 | `scripts/sbp.py` | Paced, locked client for the Sai MCP server | Any scripted work |
 | `scripts/preflight.py`, `scripts/export_collection.py`, `scripts/year_table.py` | Pre-flight, collection export, family verdict | Steps 1, 3–5 |

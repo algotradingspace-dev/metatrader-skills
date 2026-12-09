@@ -16,7 +16,7 @@ Inside Claude Code:
 
 ```text
 /plugin marketplace add algotradingspace-dev/trader-skills
-/plugin install strategy-builder-pro@trader-skills
+/plugin install sbp-app@trader-skills
 /plugin install metatrader-ai@trader-skills
 /plugin install ubs-app@trader-skills
 /plugin install metatrader-research@trader-skills
@@ -31,7 +31,7 @@ at a time, written `<plugin>@trader-skills`):
 claude plugin marketplace add algotradingspace-dev/trader-skills
 
 # 2. Install the plugins you want
-claude plugin install strategy-builder-pro@trader-skills
+claude plugin install sbp-app@trader-skills
 claude plugin install metatrader-ai@trader-skills
 claude plugin install ubs-app@trader-skills
 claude plugin install mql5-development@trader-skills
@@ -47,7 +47,7 @@ To install all of them in one go:
 
 ```bash
 # macOS / Linux
-for p in strategy-builder-pro metatrader-ai ubs-app mql5-development mql-developer metatrader-platform \
+for p in sbp-app metatrader-ai ubs-app mql5-development mql-developer metatrader-platform \
          metatrader-research mt5-httpapi trading-fundamentals trading-web-systems; do
   claude plugin install "$p@trader-skills"
 done
@@ -55,12 +55,12 @@ done
 
 ```bat
 :: Windows Command Prompt (use %%p instead of %p inside a .bat file)
-for %p in (strategy-builder-pro metatrader-ai ubs-app mql5-development mql-developer metatrader-platform metatrader-research mt5-httpapi trading-fundamentals trading-web-systems) do claude plugin install %p@trader-skills
+for %p in (sbp-app metatrader-ai ubs-app mql5-development mql-developer metatrader-platform metatrader-research mt5-httpapi trading-fundamentals trading-web-systems) do claude plugin install %p@trader-skills
 ```
 
 ```powershell
 # Windows PowerShell
-"strategy-builder-pro","metatrader-ai","ubs-app","mql5-development","mql-developer","metatrader-platform","metatrader-research","mt5-httpapi","trading-fundamentals","trading-web-systems" | ForEach-Object { claude plugin install "$_@trader-skills" }
+"sbp-app","metatrader-ai","ubs-app","mql5-development","mql-developer","metatrader-platform","metatrader-research","mt5-httpapi","trading-fundamentals","trading-web-systems" | ForEach-Object { claude plugin install "$_@trader-skills" }
 ```
 
 Notes:
@@ -83,9 +83,9 @@ Notes:
 
 | Variable | Plugin | Required | What it is |
 |---|---|---|---|
-| `SBP_MCP_KEY` | strategy-builder-pro | yes | Your SBP MCP key: SBP → **Settings → SBP MCP server** → create a key. Used by the plugin's `sbp` MCP server and its `sbp.py` script |
-| `SBP_DEVICE` | strategy-builder-pro | when more than one SBP tab is online for your account | The label of the SBP tab this project should drive |
-| `SBP_MCP_URL` | strategy-builder-pro | no | Defaults to `https://sai.forexsb.com/mcp` |
+| `SBP_MCP_KEY` | sbp-app | yes | Your SBP MCP key: SBP → **Settings → SBP MCP server** → create a key. Used by the plugin's `sbp` MCP server and its `sbp.py` script |
+| `SBP_DEVICE` | sbp-app | when more than one SBP tab is online for your account | The label of the SBP tab this project should drive |
+| `SBP_MCP_URL` | sbp-app | no | Defaults to `https://sai.forexsb.com/mcp` |
 | `MT5_MCP_TOKEN` | metatrader-ai | yes, for the MCP | API key of MetaTrader 5's terminal MCP server (Tools → Options → MCP), on the PC where MetaTrader runs |
 | `MT5_METAEDITOR_MCP_TOKEN` | metatrader-ai | for the code tools | API key of MetaEditor's MCP server |
 | `MT5_MCP_URL`, `MT5_METAEDITOR_MCP_URL` | metatrader-ai | no | Default `http://127.0.0.1:22346/mcp` and `:22345/mcp`; set them when a terminal uses other ports |
@@ -98,7 +98,7 @@ commit, in a chat, or on a command line. `mt5-httpapi` takes its settings throug
 
 ## Working with SBP in its own browser tab
 
-The `strategy-builder-pro` plugin drives a running SBP app in your browser
+The `sbp-app` plugin drives a running SBP app in your browser
 through SBP's **Sai MCP server**; nothing runs on your PC except the browser tab.
 
 1. Open SBP (builder.algotradingspace.com or sbp.forexsb.com) in a browser tab
@@ -150,7 +150,7 @@ The short version:
 
 | Plugin | Description |
 |--------|-------------|
-| [strategy-builder-pro](./plugins/strategy-builder-pro) | Strategy Builder Professional through its Sai MCP server: operating the app, research with a real hold-out, MetaTrader 5 backtests done properly |
+| [sbp-app](./plugins/sbp-app) | Strategy Builder Professional through its Sai MCP server: operating the app, research with a real hold-out, MetaTrader 5 backtests done properly |
 | [metatrader-ai](./plugins/metatrader-ai) | MetaTrader 5's AI features: its MCP servers (tester, journals, MetaEditor compile) and AI Assistant, used safely; how to backtest properly in MT5 |
 | [ubs-app](./plugins/ubs-app) | The UBS Optimizer app through its own MCP server: optimisations, stress tests on real ticks, portfolios sized to loss limits, from one stated goal to portfolio variants |
 | [mql5-development](./plugins/mql5-development) | EA architecture, risk engine, signal generation, market regime, trade management |
