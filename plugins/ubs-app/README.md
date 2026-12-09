@@ -42,9 +42,9 @@ The app's manuals are not copied here: read them through the app (`ubs_manual`).
 |---|---|
 | Pool from the app, selection, sizing, simulation, report, applying sizes to a portfolio | run against the app |
 | Building a payload from a library template, the stress batch config | run against the app |
-| `pipeline.py` from start to verdict | first unattended run in progress when this was written |
-| Ranges from the app's generator (`payload.py build --auto`, `generator_market.sh`) | not confirmed against the app |
-| Combined portfolio backtest and export through `portfolio.py` | not run yet |
+| `pipeline.py` from start to verdict | run against the app, unattended |
+| Ranges from the app's generator (`payload.py build --auto`, `generator_market.sh`) | payload built against the app; the first optimisation from it is running |
+| Combined portfolio backtest and export through `portfolio.py` | not run yet: it runs once a portfolio passes the gate |
 
 The first real use of an unconfirmed part is its test: read its output before relying on it.
 
