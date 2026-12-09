@@ -11,6 +11,21 @@
   over from the old name.
 
 ### Added
+- **ubs-app** plugin — the UBS Optimizer app through its own MCP server
+  (`.mcp.json`, `UBS_MCP_URL`): the goal loop (the agent decides the experiments,
+  starts them, reads the results and decides again), honest-result rules (real
+  ticks, a real hold-out, a pass weighed against the attempts behind it), a
+  playbook for sizing a portfolio to a daily and an overall loss limit, call
+  shapes the app's guide leaves out, and scripts (`goal.py`, `propfolio.py`,
+  `portfolio.py`, `payload.py`, `pipeline.py`). The generator path and the
+  portfolio backtest and export are marked "not confirmed yet".
+- **strategy-builder-pro** 0.2.0 — goal mode: `references/goals.md`,
+  `scripts/goal.py` (bookkeeping only), `screen.sh` / `pv2.py` /
+  `compare_pairs.py` (unattended market screens; server, timeframe and training
+  window from the environment), `pool.py` / `builder_deals.py` (daily results of
+  the best strategies from the builder) and `propfolio.py` (selection by
+  correlation and drawdown overlap, sizing to loss limits). No built-in markets,
+  timeframes or thresholds: the agent writes its decisions into the goal file.
 - **metatrader-ai** plugin — MetaTrader 5's AI features: connecting Claude Code to
   the terminal's and MetaEditor's own MCP servers (one port per terminal), keeping
   the AI away from real trades (the Trading setting, why `mcp_trade_allowed` can't

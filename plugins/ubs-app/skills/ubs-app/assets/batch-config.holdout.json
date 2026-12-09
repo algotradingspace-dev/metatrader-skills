@@ -1,0 +1,110 @@
+{
+ "candidates": [
+  "C01",
+  "C02",
+  "C03",
+  "C04",
+  "C05",
+  "C06",
+  "C07",
+  "C08",
+  "C09",
+  "C10",
+  "C11",
+  "C12"
+ ],
+ "account": "",
+ "B": {
+  "enabled": true,
+  "from": "2020.01.01",
+  "to": "2026.12.05",
+  "model": "ticks",
+  "speed": 1
+ },
+ "A": {
+  "enabled": true,
+  "from": "2024.12.01",
+  "to": "2026.12.05",
+  "speed": 1
+ },
+ "D": {
+  "enabled": false,
+  "rounds": []
+ },
+ "F": {
+  "enabled": false,
+  "from": "2020.01.01",
+  "to": "2026.12.05",
+  "symbols": []
+ },
+ "G": {
+  "enabled": false,
+  "from": "",
+  "to": "",
+  "mults": [
+   1.5,
+   2
+  ],
+  "commission": null
+ },
+ "lot": {
+  "mode": "keep",
+  "value": ""
+ },
+ "overrides": {},
+ "expert": "",
+ "deposit": "",
+ "criteria": {
+  "min_pf": 1.1,
+  "min_rf": 1,
+  "min_trades_per_year": 7.7,
+  "min_payoff": 0,
+  "min_sharpe": 0,
+  "max_dd": 0,
+  "max_dd_pct": 0,
+  "year_floor_pct": 5,
+  "oos_year_mode": 1,
+  "skip_partial_years": 0,
+  "min_r2_caution": 0.95,
+  "min_r2_fail": 0,
+  "dd_ratio_caution": 2.5,
+  "oos_lose_months_pts": 10,
+  "oos_eff_min": 0.5,
+  "oos_min_months": 12,
+  "oos_vs_is_mode": 1,
+  "max_shape": 5,
+  "shape_mode": 2,
+  "tick_pass_ratio": 0.7,
+  "tick_caution_ratio": 0.5,
+  "tick_min_trades": 10,
+  "tick_dd_mult": 1.5,
+  "tick_min_pf": 0,
+  "tick_trades_diff_pct": 10,
+  "tick_winrate_diff_pts": 10,
+  "perturb_pass": 0.7,
+  "perturb_caution": 0.5,
+  "perturb_pf_ratio": 0.8,
+  "cost_keep_pf": 0.7,
+  "cost_fail_mult": 1.5,
+  "cost_trades_diff_pct": 10
+ },
+ "reports_dir": "",
+ "overrides_applied": {},
+ "specs": {
+  "EURUSD": {
+   "min": 0.01,
+   "step": 0.01,
+   "max": 500.0,
+   "digits": 5,
+   "point": 1e-05,
+   "tick_value": 1.0,
+   "tick_size": 1e-05,
+   "contract": 100000.0,
+   "measured": "2026-11-16T16:38:57",
+   "source": "terminal"
+  }
+ },
+ "test_forced": {
+  "RandomizationValue": "0"
+ }
+}

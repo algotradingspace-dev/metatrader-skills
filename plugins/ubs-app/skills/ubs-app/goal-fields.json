@@ -1,0 +1,13 @@
+{
+ "model": "MT5 model the strategies must have been tested on to enter the pool (ticks for anything that acts inside a bar)",
+ "cut": "last day the optimisations may see; everything after it is unseen",
+ "history_from": "first day of the optimisation window",
+ "gate": "what a strategy must show on the unseen period to enter (every_year / net_positive / none)",
+ "distinct": "how different the members must be (symbol / none)",
+ "max_corr": "highest correlation of weekly results allowed between two members",
+ "max_dd_overlap": "highest drawdown overlap allowed between two members (1 = they draw down together)",
+ "safety": "{daily, overall}: the share of each loss limit the sizing may use",
+ "variants": "how many different variants to return",
+ "exclude": "symbols that must not be used (the user's rules, the broker's symbol list)",
+ "export_folder": "where to write the set files of a met goal, empty for none"
+}

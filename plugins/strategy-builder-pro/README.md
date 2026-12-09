@@ -19,6 +19,12 @@ through SBP's own **Sai MCP server**, in a browser tab of your own.
 - **Scripts** (Python 3.9+, standard library only): `sbp.py` (paced, locked client for scripted work),
   `preflight.py`, `export_collection.py`, `year_table.py` (family verdict from collection exports).
 
+- **Goal mode** (`references/goals.md`, `scripts/goal.py`): from one stated goal ("5 uncorrelated strategies for a
+  10,000 account with a 4 % daily and 8 % overall loss limit") to portfolio variants. The agent decides the
+  experiments and writes its reasons into the goal file; `screen.sh` / `pv2.py` screen markets unattended, `pool.py`
+  reads the best strategies' daily results from the builder, `propfolio.py` picks by correlation and drawdown overlap
+  and sizes to the loss limits. The scripts hold no built-in markets, timeframes or thresholds.
+
 ## Setup
 
 1. In SBP: **Settings → SBP MCP server**. Create a key for this tab, connect the tab and give it a label.

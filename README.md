@@ -18,6 +18,7 @@ Inside Claude Code:
 /plugin marketplace add algotradingspace-dev/trader-skills
 /plugin install strategy-builder-pro@trader-skills
 /plugin install metatrader-ai@trader-skills
+/plugin install ubs-app@trader-skills
 /plugin install metatrader-research@trader-skills
 /reload-plugins
 ```
@@ -32,6 +33,7 @@ claude plugin marketplace add algotradingspace-dev/trader-skills
 # 2. Install the plugins you want
 claude plugin install strategy-builder-pro@trader-skills
 claude plugin install metatrader-ai@trader-skills
+claude plugin install ubs-app@trader-skills
 claude plugin install mql5-development@trader-skills
 claude plugin install mql-developer@trader-skills
 claude plugin install metatrader-platform@trader-skills
@@ -45,7 +47,7 @@ To install all of them in one go:
 
 ```bash
 # macOS / Linux
-for p in strategy-builder-pro metatrader-ai mql5-development mql-developer metatrader-platform \
+for p in strategy-builder-pro metatrader-ai ubs-app mql5-development mql-developer metatrader-platform \
          metatrader-research mt5-httpapi trading-fundamentals trading-web-systems; do
   claude plugin install "$p@trader-skills"
 done
@@ -53,12 +55,12 @@ done
 
 ```bat
 :: Windows Command Prompt (use %%p instead of %p inside a .bat file)
-for %p in (strategy-builder-pro metatrader-ai mql5-development mql-developer metatrader-platform metatrader-research mt5-httpapi trading-fundamentals trading-web-systems) do claude plugin install %p@trader-skills
+for %p in (strategy-builder-pro metatrader-ai ubs-app mql5-development mql-developer metatrader-platform metatrader-research mt5-httpapi trading-fundamentals trading-web-systems) do claude plugin install %p@trader-skills
 ```
 
 ```powershell
 # Windows PowerShell
-"strategy-builder-pro","metatrader-ai","mql5-development","mql-developer","metatrader-platform","metatrader-research","mt5-httpapi","trading-fundamentals","trading-web-systems" | ForEach-Object { claude plugin install "$_@trader-skills" }
+"strategy-builder-pro","metatrader-ai","ubs-app","mql5-development","mql-developer","metatrader-platform","metatrader-research","mt5-httpapi","trading-fundamentals","trading-web-systems" | ForEach-Object { claude plugin install "$_@trader-skills" }
 ```
 
 Notes:
@@ -87,6 +89,7 @@ Notes:
 | `MT5_MCP_TOKEN` | metatrader-ai | yes, for the MCP | API key of MetaTrader 5's terminal MCP server (Tools → Options → MCP), on the PC where MetaTrader runs |
 | `MT5_METAEDITOR_MCP_TOKEN` | metatrader-ai | for the code tools | API key of MetaEditor's MCP server |
 | `MT5_MCP_URL`, `MT5_METAEDITOR_MCP_URL` | metatrader-ai | no | Default `http://127.0.0.1:22346/mcp` and `:22345/mcp`; set them when a terminal uses other ports |
+| `UBS_MCP_URL` | ubs-app | no | Default `http://127.0.0.1:8765/mcp`: the UBS Optimizer's MCP server on the PC where the app runs (Settings › AI assistant (MCP)) |
 
 Set them in your shell profile (`export SBP_MCP_KEY=...`; on Windows
 `setx SBP_MCP_KEY ...`) and restart Claude Code. Never put a key in a file you
@@ -149,6 +152,7 @@ The short version:
 |--------|-------------|
 | [strategy-builder-pro](./plugins/strategy-builder-pro) | Strategy Builder Professional through its Sai MCP server: operating the app, research with a real hold-out, MetaTrader 5 backtests done properly |
 | [metatrader-ai](./plugins/metatrader-ai) | MetaTrader 5's AI features: its MCP servers (tester, journals, MetaEditor compile) and AI Assistant, used safely; how to backtest properly in MT5 |
+| [ubs-app](./plugins/ubs-app) | The UBS Optimizer app through its own MCP server: optimisations, stress tests on real ticks, portfolios sized to loss limits, from one stated goal to portfolio variants |
 | [mql5-development](./plugins/mql5-development) | EA architecture, risk engine, signal generation, market regime, trade management |
 | [mql-developer](./plugins/mql-developer) | MQL4 **and** MQL5 language/API reference, indicators & UI, migration (vendored from ThomasPraun/mql-developer) |
 | [metatrader-platform](./plugins/metatrader-platform) | MT4/5 platform ops, Python API, journal monitoring |

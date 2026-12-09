@@ -1,0 +1,15 @@
+{
+ "cut": "end of the training window: the gate and the 'after the cut' figures start here",
+ "unseen_years": "the calendar years after the cut that the screen reads, comma separated",
+ "rounds_required": "screen rounds (generator seeds) a market must pass to count as a family",
+ "screen_share_pct": "share of profitable record-years on the unseen years a round needs (with a positive summed net)",
+ "per_family": "how many strategies to take from each family (ranked on the training window only)",
+ "gate": "what a single strategy must show on the unseen period to enter (every_year / net_positive / none)",
+ "distinct": "how different the members must be (symbol / none)",
+ "max_corr": "highest correlation of weekly results allowed between two members",
+ "max_dd_overlap": "highest drawdown overlap allowed between two members",
+ "safety": "{daily, overall}: the share of each loss limit the sizing may use",
+ "variants": "how many different variants to return",
+ "exclude": "symbols that must not be used (owner rules)",
+ "destructive_ok": "the owner's yes for emptying collections before later rounds, with its date; empty until given"
+}

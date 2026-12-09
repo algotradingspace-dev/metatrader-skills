@@ -1,0 +1,43 @@
+{
+ "_about": "A catalogue of tools, not a plan: each entry says how one kind of experiment is started and which arguments it takes. Which to use, on what, in what order is decided by the model in the goal file's plan. Add your own entries the same way.",
+ "generator": {
+  "about": "a library template on a market with ranges from the app's generator for that market, start to verdict",
+  "args": [
+   "template",
+   "style",
+   "tf"
+  ],
+  "cmd": [
+   "bash",
+   "{scripts}/generator_market.sh",
+   "{symbol}",
+   "{tf}",
+   "{template}",
+   "{style}",
+   "{dir}"
+  ],
+  "tag": "ubs-{symbol_lower}-{tf_lower}-{template_slug}-{style}",
+  "tested": false,
+  "untested_note": "the body sent to POST /api/generate is our reading of the guide and has not been confirmed against the app: the first run is its test"
+ },
+ "payload": {
+  "about": "a payload and a batch config you built yourself (payload.py build --set ..., payload.py batch), start to verdict; files <tag>.payload.json and <tag>.batch-config.json in the work folder",
+  "args": [
+   "tag"
+  ],
+  "cmd": [
+   "python3",
+   "-I",
+   "{scripts}/pipeline.py",
+   "{tag}",
+   "--payload",
+   "{dir}/{tag}.payload.json",
+   "--batch-config",
+   "{dir}/{tag}.batch-config.json",
+   "--dir",
+   "{dir}"
+  ],
+  "tag": "{tag}",
+  "tested": true
+ }
+}

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "ubs-optimizer": {
+      "type": "http",
+      "url": "${UBS_MCP_URL:-http://127.0.0.1:8765/mcp}"
+    }
+  }
+}
