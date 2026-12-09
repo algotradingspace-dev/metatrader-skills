@@ -3,6 +3,11 @@
 ## [Unreleased]
 
 ### Changed
+- **strategy-builder-pro is now `sbp-app`** (0.3.0), to match `ubs-app`: plugin,
+  skill and folder renamed; the MCP tools are now `mcp__plugin_sbp-app_sbp__…`.
+  Move over with `claude plugin uninstall strategy-builder-pro@trader-skills`
+  and `claude plugin install sbp-app@trader-skills`; the environment variables
+  are unchanged.
 - "How to backtest a strategy properly in MetaTrader 5" moved from
   `strategy-builder-pro` to `metatrader-ai`; the SBP skill keeps a short summary
   at the old path and links to the full guide.
@@ -11,6 +16,11 @@
   over from the old name.
 
 ### Added
+- **sbp-app** `references/api.md` — call shapes the server's documentation
+  leaves out, verified by scripts: transport (session id, event-stream answers),
+  HTTP 429 and 504, paging a bounded state answer, the generator's data check,
+  the Data Horizon read-back, collections and their export, one strategy's
+  trades from Strategy Backtest History, data checks.
 - **ubs-app** plugin — the UBS Optimizer app through its own MCP server
   (`.mcp.json`, `UBS_MCP_URL`): the goal loop (the agent decides the experiments,
   starts them, reads the results and decides again), honest-result rules (real

@@ -1,4 +1,6 @@
-# strategy-builder-pro
+# sbp-app
+
+Strategy Builder Professional (SBP) for Claude Code. Renamed from `strategy-builder-pro` in 0.3.0, to match `ubs-app`.
 
 Work with Strategy Builder Professional (SBP, builder.algotradingspace.com / sbp.forexsb.com) from Claude Code,
 through SBP's own **Sai MCP server**, in a browser tab of your own.
@@ -8,17 +10,20 @@ through SBP's own **Sai MCP server**, in a browser tab of your own.
 - **MCP server `sbp`** (`.mcp.json`): connects Claude Code to Sai at `https://sai.forexsb.com/mcp` with your key
   from the environment. Tools: `sbp_list_devices`, `sbp_help`, `kb_search` / `kb_read` / `kb_find`, and the `ui_*`
   tools that drive your SBP tab.
-- **Skill `strategy-builder-pro`**: how to operate the app (inspect → act → verify, documents, background jobs, the
+- **Skill `sbp-app`**: how to operate the app (inspect → act → verify, documents, background jobs, the
   rate limit and the device lock, the destructive-actions switch) and how to run research properly (run plan,
   imported broker data, template fidelity, generating ideas rather than numbers, calendar-year hold-out read inside
   the builder, family verdict against luck, robustness stages, MetaTrader last).
-- **How to backtest a strategy properly in MetaTrader 5** (`skills/strategy-builder-pro/references/metatrader-backtest.md`):
+- **How to backtest a strategy properly in MetaTrader 5** (`skills/sbp-app/references/metatrader-backtest.md`):
   the tester model from the strategy itself (Open prices only for bar-open strategies, real ticks for level entries
   and anything that fills inside a bar, never 1-minute OHLC), equal settings, per-year and per-broker comparison and
   the spread-filter caveat.
 - **Scripts** (Python 3.9+, standard library only): `sbp.py` (paced, locked client for scripted work),
   `preflight.py`, `export_collection.py`, `year_table.py` (family verdict from collection exports).
 
+- **Call shapes** (`skills/sbp-app/references/api.md`): what the server's documentation leaves out and scripts verified:
+  the transport, HTTP 429 and 504, paging a long state, the generator's data check, the Data Horizon read-back,
+  collections and their export, one strategy's trades from Strategy Backtest History, data checks.
 - **Goal mode** (`references/goals.md`, `scripts/goal.py`): from one stated goal ("5 uncorrelated strategies for a
   10,000 account with a 4 % daily and 8 % overall loss limit") to portfolio variants. The agent decides the
   experiments and writes its reasons into the goal file; `screen.sh` / `pv2.py` screen markets unattended, `pool.py`
@@ -36,7 +41,7 @@ through SBP's own **Sai MCP server**, in a browser tab of your own.
    | `SBP_DEVICE` | when more than one SBP tab is online for your account | The label (or device id) of the tab this project drives |
    | `SBP_MCP_URL` | no | Default `https://sai.forexsb.com/mcp` |
 
-3. Install: `/plugin install strategy-builder-pro@trader-skills` (after adding the marketplace, see the main README).
+3. Install: `/plugin install sbp-app@trader-skills` (after adding the marketplace, see the main README).
 4. Check: `/mcp` shows `sbp` connected, and asking "list my SBP devices" shows your tab online.
 
 If `SBP_MCP_KEY` is not set, the server still loads but Sai answers 401 and `/mcp` shows it failing or asking for
@@ -50,3 +55,13 @@ Ask, for example:
 - "Export the three survivors and tell me which MetaTrader 5 model to test each one on."
 
 All results are hypothetical backtests on historical data. Past performance does not guarantee future results.
+
+## Moving from `strategy-builder-pro`
+
+```bash
+claude plugin uninstall strategy-builder-pro@trader-skills
+claude plugin install sbp-app@trader-skills
+```
+
+The environment variables (`SBP_MCP_KEY`, `SBP_DEVICE`, `SBP_MCP_URL`) are the same. The MCP tools are now named
+`mcp__plugin_sbp-app_sbp__…`; update any allow or deny rules that name the old ones.

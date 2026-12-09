@@ -97,21 +97,23 @@
       ]
     },
     {
-      "name": "strategy-builder-pro",
-      "source": "./plugins/strategy-builder-pro",
-      "description": "Strategy Builder Professional (SBP) through its Sai MCP server, in a browser tab of your own: operate the app safely (rate limit, device lock, destructive-actions switch), run generator research with a real hold-out on imported broker data, judge families before strategies, and backtest the exports properly in MetaTrader 5 (Open prices for bar-open strategies, real ticks for level entries, never 1-minute OHLC).",
+      "name": "sbp-app",
+      "source": "./plugins/sbp-app",
+      "description": "Strategy Builder Professional (SBP) through its Sai MCP server, in a browser tab of your own: operate the app safely (rate limit, device lock, destructive-actions switch), run generator research with a real hold-out on imported broker data, judge families before strategies, go from one stated goal to portfolio variants sized to loss limits, and backtest the exports properly in MetaTrader 5. Renamed from strategy-builder-pro.",
       "license": "MIT",
       "category": "trading",
       "keywords": [
-        "strategy-builder",
-        "sbp",
-        "strategy-generation",
-        "out-of-sample",
-        "robustness",
-        "mcp",
         "backtesting",
+        "forex",
+        "mcp",
         "metatrader-5",
-        "forex"
+        "out-of-sample",
+        "portfolio",
+        "prop-firm",
+        "robustness",
+        "sbp",
+        "strategy-builder",
+        "strategy-generation"
       ]
     },
     {

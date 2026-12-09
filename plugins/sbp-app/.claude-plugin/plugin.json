@@ -1,12 +1,12 @@
 {
-  "name": "strategy-builder-pro",
+  "name": "sbp-app",
   "description": "Strategy Builder Professional (SBP) through its Sai MCP server: operate the app in your own browser tab, run generator research with a real hold-out, judge families before strategies, and backtest the exports properly in MetaTrader 5.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": {
     "name": "Algo Trading Space",
     "url": "https://algotradingspace.com"
   },
-  "homepage": "https://github.com/algotradingspace-dev/trader-skills/tree/main/plugins/strategy-builder-pro",
+  "homepage": "https://github.com/algotradingspace-dev/trader-skills/tree/main/plugins/sbp-app",
   "license": "MIT",
   "keywords": [
     "strategy-builder",

@@ -169,7 +169,7 @@ For an assistant with the MCP tools and no shell. Same steps, same rules.
 
 ## 9. In Strategy Builder Professional
 
-Same goal file, same solver, same loop; the pool comes from the builder (`strategy-builder-pro/scripts/goal.py`,
+Same goal file, same solver, same loop; the pool comes from the builder (`sbp-app/scripts/goal.py`,
 `pool.py`). The goal file lives in the run folder. Yours to decide there, besides the fields above:
 
 | Field | What it controls | What to weigh |
