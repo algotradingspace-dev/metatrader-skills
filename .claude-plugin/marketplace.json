@@ -12,7 +12,17 @@
       "description": "End-to-end MQL5 Expert Advisor development: EA architecture (5-layer wiring, OnTick, IsNewBar), risk engine (position sizing, drawdown guards, prop firm rules), signal generation (SMC/ICT, indicators, multi-timeframe confluence), market regime detection (trend/range, volatility, session, news filters), and trade lifecycle management (trailing stops, breakeven, partial closes, pyramiding).",
       "license": "MIT",
       "category": "trading",
-      "keywords": ["mql5", "expert-advisor", "ea-development", "trading-bot", "risk-management", "market-regime", "signal-generation", "forex", "mt5"]
+      "keywords": [
+        "mql5",
+        "expert-advisor",
+        "ea-development",
+        "trading-bot",
+        "risk-management",
+        "market-regime",
+        "signal-generation",
+        "forex",
+        "mt5"
+      ]
     },
     {
       "name": "metatrader-platform",
@@ -20,7 +30,16 @@
       "description": "MetaTrader 4/5 platform operations, Python API integration, and HTTP API bridge usage. Covers terminal installation and configuration (Windows/macOS/Linux), SSL/certificate management, 2FA/TOTP setup, MetaTrader5 Python package workflows, mt5-httpapi bridge for REST-based account/symbol/trade data, and platform automation scripts.",
       "license": "MIT",
       "category": "trading",
-      "keywords": ["metatrader", "mt4", "mt5", "python-api", "http-api", "terminal-setup", "platform-automation", "trading-infrastructure"]
+      "keywords": [
+        "metatrader",
+        "mt4",
+        "mt5",
+        "python-api",
+        "http-api",
+        "terminal-setup",
+        "platform-automation",
+        "trading-infrastructure"
+      ]
     },
     {
       "name": "metatrader-research",
@@ -28,7 +47,18 @@
       "description": "Backtesting methodology and trading performance analytics for MetaTrader strategies. Covers MT5 Strategy Tester configuration, walk-forward and Monte Carlo analysis, overfitting detection, performance metric computation (Sharpe, Calmar, Profit Factor, drawdown), Python-based pandas evaluation pipelines, imported HTML report parsing, and experiment tracking for EA variants.",
       "license": "MIT",
       "category": "trading",
-      "keywords": ["backtesting", "strategy-tester", "performance-analytics", "monte-carlo", "walk-forward", "sharpe-ratio", "drawdown", "python", "pandas", "mt5"]
+      "keywords": [
+        "backtesting",
+        "strategy-tester",
+        "performance-analytics",
+        "monte-carlo",
+        "walk-forward",
+        "sharpe-ratio",
+        "drawdown",
+        "python",
+        "pandas",
+        "mt5"
+      ]
     },
     {
       "name": "metatrader-ai",
@@ -36,7 +66,35 @@
       "description": "MetaTrader 5's AI features: its own MCP servers (terminal and MetaEditor) and built-in AI Assistant. Run Strategy Tester backtests and optimizations that tell the truth (always read the tester journal), pick the tick model from the strategy, write and compile Expert Advisors, and keep the AI away from real trades. Includes how to backtest a strategy properly in MetaTrader 5.",
       "license": "MIT",
       "category": "trading",
-      "keywords": ["metatrader-5", "mt5", "mcp", "strategy-tester", "backtesting", "optimization", "metaeditor", "ai-assistant"]
+      "keywords": [
+        "metatrader-5",
+        "mt5",
+        "mcp",
+        "strategy-tester",
+        "backtesting",
+        "optimization",
+        "metaeditor",
+        "ai-assistant"
+      ]
+    },
+    {
+      "name": "ubs-app",
+      "source": "./plugins/ubs-app",
+      "description": "The UBS Optimizer app through its own MCP server: MetaTrader 5 optimisations of the UBS expert advisor, stress tests on real ticks with a real hold-out, and portfolios picked and sized for an account with loss limits, from one stated goal to portfolio variants. The agent decides the experiments; the scripts carry them out.",
+      "license": "MIT",
+      "category": "trading",
+      "keywords": [
+        "ubs-optimizer",
+        "metatrader-5",
+        "optimization",
+        "stress-test",
+        "out-of-sample",
+        "portfolio",
+        "prop-firm",
+        "position-sizing",
+        "mcp",
+        "backtesting"
+      ]
     },
     {
       "name": "strategy-builder-pro",
@@ -44,7 +102,17 @@
       "description": "Strategy Builder Professional (SBP) through its Sai MCP server, in a browser tab of your own: operate the app safely (rate limit, device lock, destructive-actions switch), run generator research with a real hold-out on imported broker data, judge families before strategies, and backtest the exports properly in MetaTrader 5 (Open prices for bar-open strategies, real ticks for level entries, never 1-minute OHLC).",
       "license": "MIT",
       "category": "trading",
-      "keywords": ["strategy-builder", "sbp", "strategy-generation", "out-of-sample", "robustness", "mcp", "backtesting", "metatrader-5", "forex"]
+      "keywords": [
+        "strategy-builder",
+        "sbp",
+        "strategy-generation",
+        "out-of-sample",
+        "robustness",
+        "mcp",
+        "backtesting",
+        "metatrader-5",
+        "forex"
+      ]
     },
     {
       "name": "mt5-httpapi",
@@ -54,10 +122,16 @@
         "path": ".agents",
         "ref": "master"
       },
-      "description": "MetaTrader 5 trading via REST for a running mt5-httpapi bridge — market data, orders, positions, history, and server-side technical analysis.",
+      "description": "MetaTrader 5 trading via REST for a running mt5-httpapi bridge \u2014 market data, orders, positions, history, and server-side technical analysis.",
       "license": "WTFPL",
       "category": "trading",
-      "keywords": ["metatrader", "mt5", "trading", "rest-api", "forex"]
+      "keywords": [
+        "metatrader",
+        "mt5",
+        "trading",
+        "rest-api",
+        "forex"
+      ]
     },
     {
       "name": "mql-developer",
@@ -65,7 +139,18 @@
       "description": "Comprehensive MQL4/MQL5 development reference for MetaTrader 4 and 5: language syntax for both dialects, OOP and EA architecture patterns, order/position and risk operations, custom indicators and UI panels, WebRequest/REST/JSON external communication, Strategy Tester and walk-forward backtesting, code protection and licensing, and MQL4-to-MQL5 migration. Vendored verbatim from ThomasPraun/mql-developer.",
       "license": "MIT",
       "category": "trading",
-      "keywords": ["mql4", "mql5", "metatrader", "expert-advisor", "indicators", "mql-migration", "webrequest", "backtesting", "licensing", "third-party"]
+      "keywords": [
+        "mql4",
+        "mql5",
+        "metatrader",
+        "expert-advisor",
+        "indicators",
+        "mql-migration",
+        "webrequest",
+        "backtesting",
+        "licensing",
+        "third-party"
+      ]
     },
     {
       "name": "trading-fundamentals",
@@ -73,7 +158,26 @@
       "description": "Forex macroeconomic fundamentals reference. Interprets CPI, GDP, NFP, PMI, rate decisions, employment, trade balance, current account, housing, wages, and confidence/survey releases across USD, EUR, GBP, GER, JPY, CAD, AUD, NZD, CHF, and CNY, with trading context and high-value release ranking per currency.",
       "license": "MIT",
       "category": "trading",
-      "keywords": ["forex", "fundamentals", "macro", "nfp", "cpi", "gdp", "pmi", "rate-decisions", "economic-calendar", "usd", "eur", "gbp", "jpy", "cad", "aud", "nzd", "chf", "cny"]
+      "keywords": [
+        "forex",
+        "fundamentals",
+        "macro",
+        "nfp",
+        "cpi",
+        "gdp",
+        "pmi",
+        "rate-decisions",
+        "economic-calendar",
+        "usd",
+        "eur",
+        "gbp",
+        "jpy",
+        "cad",
+        "aud",
+        "nzd",
+        "chf",
+        "cny"
+      ]
     },
     {
       "name": "trading-web-systems",
@@ -81,7 +185,21 @@
       "description": "Elite TypeScript/React fintech and trading systems engineering: decimal-safe money arithmetic, trading metric implementations (Sharpe, Calmar, Drawdown, Profit Factor), real-time WebSocket market data feeds on Cloudflare Durable Objects, live-price React hooks, trading dashboard UI (PriceTicker, OrderBook), and OHLCV ingestion pipelines.",
       "license": "MIT",
       "category": "trading",
-      "keywords": ["fintech", "typescript", "react", "trading-dashboard", "websocket", "market-data", "order-book", "ohlcv", "sharpe-ratio", "profit-factor", "decimal", "cloudflare", "durable-objects"]
+      "keywords": [
+        "fintech",
+        "typescript",
+        "react",
+        "trading-dashboard",
+        "websocket",
+        "market-data",
+        "order-book",
+        "ohlcv",
+        "sharpe-ratio",
+        "profit-factor",
+        "decimal",
+        "cloudflare",
+        "durable-objects"
+      ]
     }
   ]
 }

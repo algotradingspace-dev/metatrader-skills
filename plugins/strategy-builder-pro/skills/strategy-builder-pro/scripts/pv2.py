@@ -1,0 +1,296 @@
+"""The pipeline driver (docs/PIPELINE.md v2): generate on the training window, then read EVERY unseen calendar year
+inside the builder. One canonical copy lives here; a run folder holds only its data. Python stdlib + sbp.py.
+Changes builder settings (Data Horizon, generator config, collection options); `empty` is the only command that removes
+anything and it refuses unless every record came from this run folder.
+
+  cd <run folder>   (or PV2_RUN=<run folder>)
+  pv2.py horizon train | <YEAR> | open   set and verify the Data Horizon (label GMT+2 always)
+  pv2.py config                          write config/<variant>.config.json for every variant (no builder call)
+  pv2.py gen <variant> <SYMBOL> [min]    apply config, run, export -> collections/<SYMBOL>-<variant>-after.collection.json
+  pv2.py coll <capacity> <similar 0|1> <resolve 0|1> <sortKey>   collection options (global in the app)
+  pv2.py years <SYMBOL> [SYMBOL ...]     recalc on each unseen year -> years/<SYMBOL>-<YEAR>.collection.json, then back to training
+  pv2.py recover <variant> <SYMBOL>      export after a run whose export failed
+  pv2.py empty <SYMBOL>                  back up, then empty a market's collection (needs "Allow destructive actions")
+
+Environment (so no run needs its own edited copy):
+  PV2_SERVER (required: the data server as the builder names it)  PV2_PERIOD (H1)  PV2_TRAIN "warm-up start,trade start,end" (required)
+  PV2_YEARS  unseen years to read (default: six before the window, every one after it)   PV2_DATA_END (today)
+  PV2_YEARSDIR (years)  PV2_TAG (suffix in file names, e.g. r2)  SBP_DEVICE when more than one tab is online
+The base generator config is the run's config/conservative.config.json, else the skill's assets copy.
+"""
+import copy, json, os, re, sys, time
+SKILL = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.abspath(os.environ.get('PV2_RUN') or os.getcwd())   # the run folder: all data goes here
+sys.path.insert(0, SKILL)
+from sbp import Sbp
+from export_collection import export, slug
+
+SERVER, PER = os.environ.get('PV2_SERVER') or sys.exit('set PV2_SERVER to the data server as the builder names it'), os.environ.get('PV2_PERIOD') or sys.exit('set PV2_PERIOD (H1, M30, ...)')   # new pairs: imported MetaQuotes data (imported data only)
+TZ2 = '(GMT+02:00) Helsinki, Kiev, Riga, Sofia, Tallinn, Vilnius'
+TRAIN = tuple((os.environ.get('PV2_TRAIN') or sys.exit('set PV2_TRAIN to "warm-up start,trade start,end" (dates, the end is exclusive)')).split(','))
+DATA_END = os.environ.get('PV2_DATA_END') or time.strftime('%Y-%m-%d')
+_T0, _T1 = int(TRAIN[1][:4]), int(TRAIN[2][:4])
+YEARS = [str(y) for y in range(_T0 - 6, _T0)] + [str(y) for y in range(_T1, int(DATA_END[:4]) + 1)]
+LOG = os.path.join(HERE, 'logs', 'pv2.log')
+YDIR = os.environ.get('PV2_YEARSDIR', 'years')   # one folder per variant (years/<variant>)
+TAG = os.environ.get('PV2_TAG', '')   # run number in file names (<SYM>-<V><TAG>-...), 3 runs per setting
+
+
+def log(*a):
+    line = time.strftime('%H:%M:%S ') + ' '.join(str(x) for x in a)
+    print(line, flush=True)
+    open(LOG, 'a').write(line + '\n')
+
+
+def window(name):
+    if name == 'train': return TRAIN
+    if name == 'open': return (TRAIN[0], TRAIN[1], DATA_END)     # training window plus every unseen day after it was documented, not written)
+    y = int(name)
+    warm = time.strftime('%Y-%m-%d', time.gmtime(time.mktime(time.strptime(f'{y}-01-01', '%Y-%m-%d')) - 60 * 86400))
+    return (warm, f'{y}-01-01', min(f'{y + 1}-01-01', DATA_END))
+
+
+def count(v):
+    m = re.match(r'\s*(\d+)', str(v.get('generator-target-collection-count') or '0'))
+    return int(m.group(1)) if m else 0
+
+
+def U(s, tool, tries=4, **a):
+    """s.ui with retries: a request to the MCP server can time out (URLError) while the app is fine ."""
+    for k in range(tries):
+        try:
+            return s.ui(tool, **a)
+        except Exception as e:
+            if k == tries - 1: raise
+            log('retry', tool, a.get('option') or a.get('target') or a.get('destination') or '', repr(e)[:160]); time.sleep(20)
+
+
+def xport(s, sym, out, tries=8):   # 1,000-record exports time out at the 60 s relay limit; more tries, longer pause
+    for k in range(tries):
+        try:
+            return export(s, SERVER, sym, PER, out)
+        except (Exception, SystemExit) as e:
+            log('export retry', k + 1, sym, str(e)[:200]); time.sleep(45)
+    raise SystemExit(f'export of {sym} failed {tries} times')
+
+
+def ok(r, what):
+    if r.get('outcome') not in ('completed', 'unchanged'):
+        raise SystemExit(f'{what}: ' + json.dumps(r)[:600])
+    return r
+
+
+def horizon(s, name):
+    start, trade, end = window(name)
+    U(s, 'ui_navigate', destination='data-horizon')
+    for o, v in (('duration-enabled', False), ('max-bars-enabled', False), ('start-time-enabled', True), ('start-time', start),
+                 ('trade-start-enabled', True), ('trade-start', trade), ('end-time-enabled', True), ('end-time', end),
+                 ('timezone-enabled', True), ('timezone-index', TZ2)):
+        for k in range(4):   # the MCP server sometimes answers 504 Gateway Time-out; set it again
+            r = U(s, 'ui_set_option', option=o, value=v)
+            if r.get('outcome') in ('completed', 'unchanged'): break
+            log('retry option', o, json.dumps(r)[:120]); time.sleep(20)
+        ok(r, f'{o}={v}')
+    U(s, 'ui_navigate', destination='generator'); U(s, 'ui_navigate', destination='data-horizon')
+    for k in range(8):   # a timed-out inspect came back without the settings (KeyError startTime); 13:52: 4 x 20 s was not enough
+        st = U(s, 'ui_inspect', view='state').get('data', {}).get('domain', {}).get('settings', {})
+        if 'startTime' in st: break
+        log('retry inspect', k + 1); time.sleep(30)
+        U(s, 'ui_navigate', destination='generator'); U(s, 'ui_navigate', destination='data-horizon')
+    if 'startTime' not in st: raise SystemExit(f'horizon {name}: could not read the settings back after 8 tries')
+    day = lambda ms: time.strftime('%Y-%m-%d', time.gmtime(ms / 1000 + 12 * 3600))
+    got = (day(st['startTime']), day(st['tradeStartTime']), day(st['endTime']))
+    if got != (start, trade, end) or st.get('timezoneIndex') != TZ2 or st.get('durationEnabled') or st.get('maxBarsEnabled'):
+        raise SystemExit(f'horizon {name} not saved: wanted {(start, trade, end)} got {got} ' + json.dumps(st))
+    log('horizon', name, start, trade, end)
+
+
+# ---------- generator config ----------
+CRITERIA = {
+    'full': [{'metricType': 'minProfitFactor', 'value': 1.1}, {'metricType': 'maxEquityDDPercent', 'value': 10},
+             {'metricType': 'minReturnToDrawdown', 'value': 3}, {'metricType': 'minCountOfTrades', 'value': 300}],
+    'is': [{'metricType': 'minProfitFactor', 'value': 1.15}, {'metricType': 'minReturnToDrawdown', 'value': 2},
+           {'metricType': 'minCountOfTrades', 'value': 150}],
+    'oos': [{'metricType': 'minNetProfit', 'value': 0}, {'metricType': 'minProfitFactor', 'value': 1.1},
+            {'metricType': 'minReturnToDrawdown', 'value': 1.5}, {'metricType': 'minCountOfTrades', 'value': 60}],
+}
+VARIANTS = {  # P = proposed; every other variant changes exactly one thing
+    'P': {},
+    'T0': {'trait': False},
+    'BAL': {'balance': 'balanced'},
+    'OOS0': {'oos': 0},
+    'T0BAL': {'trait': False, 'balance': 'balanced'},   # after the trait check T0 is the base, one change at a time
+    'T0OOS0': {'trait': False, 'oos': 0},
+    'DIAG': {'nocriteria': True},   # diagnostic only hard filters only, to see what the profitable candidates look like
+    'T0L': {'trait': False},   # runbook test same as T0, run with 20 minutes (minutes are a gen argument)
+    'T0OOS50': {'trait': False, 'oos': 50},   # robustness levers: half the generator's window as its out-of-sample filter
+    'T0S': {'trait': False, 'simple': True},  # robustness levers: at most 1 entry rule and 1 exit rule (fewer free choices)
+}
+
+
+def build(variant, minutes):
+    own = os.path.join(HERE, 'config', 'conservative.config.json')
+    base = json.load(open(own if os.path.exists(own) else os.path.join(SKILL, '..', 'assets', 'conservative.config.json')))
+    d = {k: copy.deepcopy(base[k]) for k in ('version', 'settings', 'template', 'indicators', 'criteria')}
+    ch = VARIANTS[variant]
+    d['settings'].update(searchBest=1, oosPercent=ch.get('oos', 30), maxWorkingMinutes=minutes, threadCount=4,
+                         searchBalance=ch.get('balance', 'explore'), stallLimit=500)
+    d['indicators']['traits']['isDefaultParameters'] = ch.get('trait', True)
+    d['criteria'] = copy.deepcopy(CRITERIA)
+    if d['settings']['oosPercent'] == 0:
+        d['criteria']['is'] = []; d['criteria']['oos'] = []
+    if ch.get('simple'):
+        d['template']['entryRules']['max'] = 1; d['template']['exitRules']['max'] = 1
+    if ch.get('nocriteria'):
+        d['criteria'] = {'full': [], 'is': [], 'oos': []}
+    return d
+
+
+def gen(s, variant, sym, minutes):
+    doc = build(variant, minutes)
+    json.dump(doc, open(os.path.join(HERE, 'config', f'{variant}{TAG}-{sym}.config.json'), 'w'), indent=1)
+    horizon(s, 'train')   # a failed years step once left the window on 2024 and two markets were generated on it
+    s.ui('ui_navigate', destination='generator')
+    v = s.ui('ui_inspect', view='state')['data']['values']
+    if v.get('generator-running'): raise SystemExit('generator is running: not touching it')
+    for o, val in (('market-server', SERVER), ('market-symbol', sym), ('market-period', PER)):
+        ok(s.ui('ui_set_option', option=o, value=val), o)
+    for _ in range(30):
+        time.sleep(2); v = s.ui('ui_inspect', view='state')['data']['values']
+        if v.get('generator-market-full') == f'{SERVER} {sym} {PER}' and f'{SERVER} {sym} {PER}' in (v.get('generator-data-summary') or ''): break
+    else:
+        raise SystemExit(f'market not loaded: {v.get("generator-market-full")} | {v.get("generator-data-summary")}')
+    log('gen', variant + TAG, sym, '|', v.get('generator-data-summary'), '| collection before', v.get('generator-target-collection-count'))
+    # the generator must end at the cut: nothing after it may be seen. The summary names the LAST BAR's day, which is the cut
+    # itself on H1 ("Jan 1, 2022") and the day before on M30 (last bar 23:30); accept the cut or up to 4 days before it.
+    m_to = re.search(r'to: (\w{3} \d{1,2}, \d{4})', v.get('generator-data-summary') or '')
+    last = time.mktime(time.strptime(m_to.group(1), '%b %d, %Y')) if m_to else None; cut = time.mktime(time.strptime(TRAIN[2], '%Y-%m-%d'))
+    if last is None or not (cut - 4 * 86400 <= last <= cut):
+        raise SystemExit('NOT THE TRAINING WINDOW: ' + str(v.get('generator-data-summary')))
+    r = s.ui('ui_apply_document', target='generator-config', document=doc)
+    if r.get('outcome') not in ('completed', 'unchanged'):
+        raise SystemExit('config refused: ' + json.dumps(r)[:1500])
+    canon = (r.get('data') or {}).get('canonical')
+    if isinstance(canon, str): canon = json.loads(canon)
+    if canon: json.dump(canon, open(os.path.join(HERE, 'config', f'{variant}{TAG}-{sym}.applied.json'), 'w'), indent=1)
+    want = sum(len(x) for x in doc['criteria'].values())
+    if canon and sum(len(x) for x in canon['criteria'].values()) != want:
+        raise SystemExit(f'builder kept {json.dumps(canon["criteria"])} of {want} criteria: not starting')
+    v = s.ui('ui_inspect', view='state')['data']['values']
+    log('config', variant, 'searchBest', v.get('generator-search-best'), 'oos', v.get('generator-oos-percent'), 'balance', v.get('generator-search-balance'),
+        'trait default params', v.get('generator-template-trait-default-parameters'), 'criteria', (r.get('data') or {}).get('criteriaCount'))
+    before = xport(s, sym, os.path.join(HERE, 'collections', f'{sym}-{variant}{TAG}-before.collection.json')) if count(v) else []
+    s.ui('ui_navigate', destination='generator')
+    ok(s.ui('ui_click', target='start-generator'), 'start'); t0 = time.time(); time.sleep(8)
+    while time.time() - t0 < (minutes + 15) * 60:
+        try: d = s.ui('ui_get_operation_status', wait_seconds=15).get('data', {})
+        except Exception as e: log('status err', repr(e)[:200]); time.sleep(10); continue
+        if d and not d.get('running') and time.time() - t0 > 30: break
+    st = s.ui('ui_inspect', view='state')['data']
+    json.dump(st, open(os.path.join(HERE, 'logs', f'gen-{sym}-{variant}{TAG}.state.json'), 'w'), indent=1)
+    v = st['values']
+    stats = {k: v.get(k) for k in ('generator-outcome', 'generator-calculated', 'generator-accepted', 'generator-seed', 'generator-target-collection-count',
+                                   'generator-target-collection-added', 'generator-target-collection-refused', 'generator-target-collection-pruned',
+                                   'generator-target-collection-correlated', 'generator-target-collection-duplicates', 'generator-run-conditions')}
+    after = xport(s, sym, os.path.join(HERE, 'collections', f'{sym}-{variant}{TAG}-after.collection.json')) if count(v) else []
+    old = {x['magicNumber'] for x in before}
+    new = [x['magicNumber'] for x in after if x['magicNumber'] not in old]
+    json.dump(new, open(os.path.join(HERE, 'collections', f'{sym}-{variant}{TAG}.magics.json'), 'w'))
+    log('done', variant + TAG, sym, f'{round((time.time() - t0) / 60, 1)} min', json.dumps(stats), '| new records', len(new))
+
+
+def coll(s, cap, similar, resolve, sort):
+    s.ui('ui_navigate', destination='collection')
+    v = s.ui('ui_inspect', view='state')['data']['values']
+    if not v.get('collection-correlation-expanded'): s.ui('ui_click', target='toggle-collection-correlation')
+    for o, val in (('collection-capacity', cap), ('collection-detect-similar-rules', bool(int(similar))),
+                   ('collection-resolve-correlations', bool(int(resolve))), ('collection-sort-by', sort)):
+        r = s.ui('ui_set_option', option=o, value=val); log('coll', o, val, r.get('outcome'), (r.get('message') or '')[:160])
+    v = s.ui('ui_inspect', view='state')['data']['values']
+    if v.get('collection-pruning-pending'): raise SystemExit('a pruning dialog is pending: NOT confirmed (it would remove records)')
+    log('collection', {k: v.get(k) for k in ('collection-capacity', 'collection-detect-similar-rules', 'collection-resolve-correlations',
+                                              'collection-detect-correlation', 'collection-correlation-threshold', 'collection-sort-by')})
+
+
+def recalc(s, sym, out):
+    U(s, 'ui_navigate', destination='collection')
+    U(s, 'ui_click', target=f'load-collection-{slug(SERVER)}-{sym.lower()}-{PER.lower()}'); time.sleep(3)
+    v = U(s, 'ui_inspect', view='state')['data']['values']
+    if v.get('active-collection') != f'{SERVER} :: {sym} :: {PER}': raise SystemExit(f'active collection is {v.get("active-collection")!r}')
+    if v.get('collection-resolve-correlations'): raise SystemExit('automatic correlation removal is ON: refusing to recalculate')
+    ok(U(s, 'ui_click', target='recalculate-collection'), 'recalculate'); t0 = time.time(); time.sleep(3)
+    while time.time() - t0 < 1800:
+        U(s, 'ui_get_operation_status', wait_seconds=15)
+        if not U(s, 'ui_inspect', view='state')['data']['values'].get('collection-recalculate-running'): break
+    recs = xport(s, sym, out)
+    return len(recs), round(time.time() - t0)
+
+
+def years(s, syms):
+    os.makedirs(os.path.join(HERE, YDIR), exist_ok=True)
+    try:
+        for y in (os.environ.get('PV2_YEARS') or ','.join(YEARS)).split(','):
+            todo = [x for x in syms if not os.path.exists(os.path.join(HERE, YDIR, f'{x}-{y}.collection.json'))]
+            if not todo: continue
+            horizon(s, y)
+            for sym in todo:
+                n, t = recalc(s, sym, os.path.join(HERE, YDIR, f'{sym}-{y}.collection.json'))
+                log('year', y, sym, n, 'records', t, 's')
+    finally:
+        horizon(s, 'train')
+        for sym in syms:
+            n, t = recalc(s, sym, os.path.join(HERE, YDIR, f'{sym}-train.collection.json'))
+            log('back to training', sym, n, 'records', t, 's')
+
+
+def empty(s, sym):
+    """Remove the market's collection, but only if every record in it was created by this test run
+    (its magics files). Backup first. Needs 'Allow destructive actions' ticked in SBP Settings (the account owner's OK)."""
+    mine = set()
+    for f in os.listdir(os.path.join(HERE, 'collections')):
+        if f.startswith(sym + '-') and f.endswith('.magics.json'): mine |= set(json.load(open(os.path.join(HERE, 'collections', f))))
+    U(s, 'ui_navigate', destination='collection')   # a run that accepted nothing leaves no collection
+    for k in range(4):
+        v0 = U(s, 'ui_inspect', view='state').get('data')
+        if v0: break
+        time.sleep(15)
+    if v0 and not [x for t in v0.get('tables', []) if 'collections' in str(t.get('handle')) for x in t.get('rows', [])
+                   if sym in str(x.get('cells')) and SERVER in str(x.get('cells')) and PER in str(x.get('cells'))]:
+        log('nothing to empty', sym, '(no collection listed)'); return
+    os.makedirs(os.path.join(HERE, 'backup'), exist_ok=True)
+    bk = os.path.join(HERE, 'backup', f'{sym}-{time.strftime("%H%M%S")}.collection.json')
+    recs = xport(s, sym, bk)
+    foreign = [r['magicNumber'] for r in recs if r['magicNumber'] not in mine]
+    if foreign: raise SystemExit(f'empty {sym}: {len(foreign)} records not made by this run, NOT removing (backup {bk})')
+    r = U(s, 'ui_click', target=f'remove-collection-{slug(SERVER)}-{sym.lower()}-{PER.lower()}'); time.sleep(3)
+    for k in range(4):   # a timed-out inspect comes back without 'data' 
+        v = U(s, 'ui_inspect', view='state').get('data')
+        if v: break
+        time.sleep(15)
+    if not v: raise SystemExit(f'empty {sym}: could not read the collection list after remove')
+    rows = [str(x.get('cells')) for t in v.get('tables', []) if 'collections' in str(t.get('handle')) for x in t.get('rows', [])]
+    still = [x for x in rows if sym in x and SERVER in x and PER in x]
+    if still: raise SystemExit(f'empty {sym}: still listed after remove: {still[:1]} | click: {json.dumps(r)[:300]}')
+    log('emptied', sym, len(recs), 'records (all this run\'s own), backup', os.path.basename(bk))
+
+
+if __name__ == '__main__':
+    if len(sys.argv) < 2: sys.exit(__doc__)
+    cmd, a = sys.argv[1], sys.argv[2:]
+    for sub in ('config', 'collections', 'logs', 'years'): os.makedirs(os.path.join(HERE, sub), exist_ok=True)
+    if cmd == 'config':
+        for vv in VARIANTS: json.dump(build(vv, 10), open(os.path.join(HERE, 'config', f'{vv}.config.json'), 'w'), indent=1)
+        print('written', list(VARIANTS)); sys.exit()
+    s = Sbp(timeout=120)
+    with s.own_device(f'pipeline-v2 {cmd} {" ".join(a)}'):
+        if cmd == 'horizon': horizon(s, a[0])
+        elif cmd == 'gen': gen(s, a[0], a[1], int(a[2]) if len(a) > 2 else 20)
+        elif cmd == 'recover':   # recover <variant> <SYMBOL>: export after a run whose export failed; magics = new since <variant>-before
+            before = {x['magicNumber'] for x in json.load(open(os.path.join(HERE, 'collections', f'{a[1]}-{a[0]}-before.collection.json')))['records']}
+            after = xport(s, a[1], os.path.join(HERE, 'collections', f'{a[1]}-{a[0]}-after.collection.json'))
+            new = [x['magicNumber'] for x in after if x['magicNumber'] not in before]
+            json.dump(new, open(os.path.join(HERE, 'collections', f'{a[1]}-{a[0]}.magics.json'), 'w')); log('recovered', a[0], a[1], 'new records', len(new))
+        elif cmd == 'coll': coll(s, *a)
+        elif cmd == 'years': years(s, a)
+        elif cmd == 'empty': empty(s, a[0])
+        else: sys.exit(__doc__)

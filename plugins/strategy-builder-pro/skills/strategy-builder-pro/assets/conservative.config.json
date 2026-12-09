@@ -1,0 +1,292 @@
+{
+ "version": 1,
+ "settings": {
+  "searchBest": 6,
+  "oosPercent": 30,
+  "maxWorkingMinutes": 10,
+  "threadCount": 4,
+  "seed": 1,
+  "searchBalance": "balanced",
+  "stallLimit": 500,
+  "minTrades": 1,
+  "minNetProfit": 0
+ },
+ "template": {
+  "version": 1,
+  "features": [
+   {
+    "id": "entryAmount",
+    "presence": "required",
+    "probability": 1,
+    "fields": {
+     "unit": {
+      "kind": "fixed",
+      "value": "lot"
+     },
+     "amount": {
+      "kind": "fixed",
+      "value": 0.1
+     }
+    }
+   },
+   {
+    "id": "stopLoss",
+    "presence": "required",
+    "probability": 0.7,
+    "fields": {
+     "unit": {
+      "kind": "fixed",
+      "value": "pip"
+     },
+     "value": {
+      "kind": "range",
+      "min": 50,
+      "max": 150,
+      "step": 5
+     },
+     "isTrailing": {
+      "kind": "either"
+     },
+     "reference": {
+      "kind": "fixed",
+      "value": "lastEntry"
+     }
+    }
+   },
+   {
+    "id": "takeProfit",
+    "presence": "optional",
+    "probability": 0.7,
+    "fields": {
+     "unit": {
+      "kind": "fixed",
+      "value": "pip"
+     },
+     "value": {
+      "kind": "range",
+      "min": 50,
+      "max": 150,
+      "step": 5
+     },
+     "reference": {
+      "kind": "fixed",
+      "value": "lastEntry"
+     }
+    }
+   },
+   {
+    "id": "exitAtFridayClose",
+    "presence": "required",
+    "probability": 0.5,
+    "fields": {}
+   },
+   {
+    "id": "maxSpreadProtection",
+    "presence": "required",
+    "probability": 1,
+    "fields": {
+     "maxSpread": {
+      "kind": "symbolSpread",
+      "multiplier": 2,
+      "minimum": 20
+     }
+    }
+   },
+   {
+    "id": "minTimeSinceExit",
+    "presence": "required",
+    "probability": 0.5,
+    "fields": {
+     "unit": {
+      "kind": "fixed",
+      "value": "hour"
+     },
+     "minTimeFromExit": {
+      "kind": "fixed",
+      "value": 1
+     }
+    }
+   }
+  ],
+  "entryPoint": {
+   "preset": {
+    "id": "barOpen",
+    "values": {},
+    "logicRule": "Enter at Bar Open"
+   },
+   "policies": {
+    "fields": {},
+    "logic": {
+     "kind": "fixed",
+     "value": "Enter at Bar Open"
+    }
+   }
+  },
+  "entryRules": {
+   "presets": [],
+   "max": 3,
+   "isVaryParameters": true
+  },
+  "exitPoint": {
+   "preset": {
+    "id": "barOpen",
+    "values": {},
+    "logicRule": "Exit at Bar Open"
+   },
+   "policies": {
+    "fields": {},
+    "logic": {
+     "kind": "fixed",
+     "value": "Exit at Bar Open"
+    }
+   }
+  },
+  "exitRules": {
+   "presets": [],
+   "max": 2,
+   "isVaryParameters": true
+  },
+  "entrySingleBar": {
+   "min": 1,
+   "max": 1
+  },
+  "exitSingleBar": {
+   "min": 0,
+   "max": 10
+  }
+ },
+ "indicators": {
+  "version": 2,
+  "pools": {
+   "entryPoint": {
+    "mode": "only",
+    "ids": [
+     "barOpen",
+     "bollingerBands",
+     "envelopes",
+     "fractal",
+     "movingAverage"
+    ]
+   },
+   "entryRule": {
+    "mode": "only",
+    "ids": [
+     "acceleratorOscillator",
+     "alligator",
+     "averageTrueRange",
+     "awesomeOscillator",
+     "bearsPower",
+     "bollingerBands",
+     "bullsPower",
+     "commodityChannelIndex",
+     "demarker",
+     "directionalIndicators",
+     "envelopes",
+     "fractal",
+     "macd",
+     "macdSignal",
+     "momentum",
+     "movingAverage",
+     "movingAverageOfOscillator",
+     "movingAveragesCrossover",
+     "rsi",
+     "rvi",
+     "rviSignal",
+     "standardDeviation",
+     "stochastic",
+     "stochasticSignal",
+     "trix",
+     "williamsPercentRange"
+    ]
+   },
+   "exitPoint": {
+    "mode": "only",
+    "ids": [
+     "barOpen",
+     "barClose",
+     "bollingerBands",
+     "envelopes",
+     "fractal",
+     "movingAverage"
+    ]
+   },
+   "exitRule": {
+    "mode": "only",
+    "ids": [
+     "acceleratorOscillator",
+     "alligator",
+     "averageTrueRange",
+     "awesomeOscillator",
+     "bearsPower",
+     "bollingerBands",
+     "bullsPower",
+     "commodityChannelIndex",
+     "demarker",
+     "directionalIndicators",
+     "envelopes",
+     "macd",
+     "macdSignal",
+     "momentum",
+     "movingAverage",
+     "movingAverageOfOscillator",
+     "movingAveragesCrossover",
+     "rsi",
+     "rvi",
+     "rviSignal",
+     "standardDeviation",
+     "stochastic",
+     "stochasticSignal",
+     "trix",
+     "williamsPercentRange"
+    ]
+   }
+  },
+  "policies": {},
+  "maxPeriod": 50,
+  "traits": {
+   "isDefaultParameters": false,
+   "isRandomizeMaMethods": false,
+   "isRandomizeMaShift": false
+  }
+ },
+ "criteria": {
+  "full": [
+   {
+    "metricType": "minNetProfit",
+    "value": 10
+   },
+   {
+    "metricType": "minCountOfTrades",
+    "value": 200
+   },
+   {
+    "metricType": "minProfitFactor",
+    "value": 1.2
+   }
+  ],
+  "is": [
+   {
+    "metricType": "minNetProfit",
+    "value": 0
+   },
+   {
+    "metricType": "minProfitFactor",
+    "value": 1.2
+   }
+  ],
+  "oos": [
+   {
+    "metricType": "minNetProfit",
+    "value": 0
+   },
+   {
+    "metricType": "minProfitFactor",
+    "value": 1.1
+   },
+   {
+    "metricType": "minCountOfTrades",
+    "value": 20
+   }
+  ]
+ }
+}

@@ -4,7 +4,8 @@ description: >
   Operates Strategy Builder Professional (SBP) through its Sai MCP server and runs strategy research with it
   properly: generator runs, collections, hold-out years, robustness stages, exporting expert advisors and testing
   them in MetaTrader 5 with the right model. Trigger: "SBP", "Strategy Builder", "generate strategies",
-  "generator template", "collection recalculate", "out of sample", "backtest in MetaTrader 5".
+  "generator template", "collection recalculate", "out of sample", "backtest in MetaTrader 5", /sbp-app,
+  "a portfolio of 5 uncorrelated strategies for a prop challenge".
 ---
 
 # Strategy Builder Professional (SBP)
@@ -192,6 +193,30 @@ Never 1-minute OHLC for anything that acts inside a bar: it misleads in both dir
 beyond the level, and it can overstate tight trailing exits many times over). Then read the result **per year and per
 broker**, trades and net, not only the totals.
 
+### From a goal to a portfolio
+
+When the user states a goal ("a portfolio of 5 uncorrelated strategies for a 10,000 account with a 4 % daily and 8 %
+overall loss limit, target 10 %, 1-2 % a month") and leaves, you run the search: you decide what to try, the scripts
+carry it out, you read what came back and decide again. **Nothing in the scripts chooses for you**: no market list, no
+timeframe, no generator setting, no threshold, no stop rule. `references/goals.md` is the playbook (sections 1, 6, 9).
+
+1. **Goal file** in the run folder: `scripts/goal.py new <tag> --run <run folder> --text "<the user's words>" …`. It
+   holds what the user said; decide every empty field and record why (`goal.py note`).
+2. **Decide the experiments** (markets, timeframe, generator variant, training window, minutes) after checking what
+   data is imported (`preflight.py`). Write them into the goal file's `plan`, each with its `why`.
+3. **Start `goal.py run` detached and let go.** Per experiment it screens every market (round 1 deletes nothing),
+   repeats the screen for markets that passed, keeps the families that pass every round you required, takes their
+   best strategies ranked on the training window only and hands them to `propfolio.py` (gate on the unseen years,
+   selection by correlation and drawdown overlap, sizing to the loss limits, challenge simulation).
+4. **Be called back, read the screens yourself, decide again.** "Not met" on what exists is never the answer: it is
+   the point where you choose the next experiment. Count your tries: each further experiment on the same unseen years
+   makes a pass prove less.
+5. **Not yours:** later rounds start on emptied collections and need "Allow destructive actions". The runner skips
+   them and lists what waits; ask the user once, write their yes into `destructive_ok`, tick the switch, run again,
+   untick it afterwards.
+6. **Report** from `<tag>.report.md`. A variant is a proposal on the builder's figures until its members pass the
+   MetaTrader check; say that every time.
+
 ## Code patterns
 
 Tool calls are written `tool {arguments}`.
@@ -264,6 +289,12 @@ pages, handles and state keys in `references/mcp-operation.md`.
 | `assets/RUN.template.md` | The run plan and log | Step 0 |
 | `scripts/sbp.py` | Paced, locked client for the Sai MCP server | Any scripted work |
 | `scripts/preflight.py`, `scripts/export_collection.py`, `scripts/year_table.py` | Pre-flight, collection export, family verdict | Steps 1, 3–5 |
+| `references/goals.md` | The goal file, what to weigh for each decision, the gate, selection, sizing to loss limits, the loop, the report | A stated goal |
+| `scripts/goal.py`, `goal-fields.json` | The goal's bookkeeping: `new`, `note`, `solve`, `run`, `status`. Decides nothing | A stated goal |
+| `scripts/screen.sh`, `scripts/pv2.py`, `scripts/compare_pairs.py` | Screen markets unattended: generate on the training window, read every unseen year, compare. Server, timeframe and training window come from the environment (`PV2_SERVER`, `PV2_PERIOD`, `PV2_TRAIN`) | Step 3 of the goal loop, or any screen |
+| `scripts/pool.py`, `scripts/builder_deals.py` | The best strategies of a collection as a pool of daily results (the builder's own trades on the opened Data Horizon) | Before `propfolio.py` |
+| `scripts/propfolio.py` | Picks and sizes a portfolio from a pool for an account with loss limits; no app needed | After a family holds |
+| `assets/conservative.config.json` | A cautious generator configuration `pv2.py` starts from; put your own in the run folder's `config/` | Designing a run |
 
 The app's own documentation is available through the server: `kb_search {"query": "..."}`, `kb_read`, `kb_find` and
 `sbp_help {"topic": "..."}`. When a page or field is not covered here, read it there or with `ui_inspect` rather than

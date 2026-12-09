@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""pool.py: strategies of a run's collections as a pool file for propfolio.py (the portfolio picker and sizer).
+
+  pool.py --run <run folder> --pick GBPUSD:T0r1:10 [--pick EURCHF:T0r1:10 ...] --is-to 2022.01.01 --out pool.json
+  pool.py --run <run folder> --magics GBPUSD:T0r1:123,456 ... --is-to 2022.01.01 --out pool.json
+
+--pick takes the K best records of collections/<SYMBOL>-<tag>-after.collection.json, ranked by profit over drawdown
+on the TRAINING window (the export made right after the generator run), so the choice never sees the unseen years.
+For each strategy it opens the Data Horizon (the whole history), reads the builder's own deals
+(builder_deals.py), and writes the closed result per day. The Data Horizon goes back to the training window at the end.
+Changes the Editor's strategy and market and the Data Horizon; deletes nothing. About a minute per strategy.
+
+The results are the BUILDER's backtest. Before anything is traded or reported as a result, the members of a variant
+are checked in MetaTrader on the model their entry type needs (SKILL.md, step 7); a pool can be rebuilt from those
+reports with --mt5 <folder of MT5 report .json from mt5_report.py> (not built yet: say so if you need it)."""
+import argparse, datetime as dt, json, os, subprocess, sys, time
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+def best(recs, k):
+    def score(r):
+        b = r['backtestStats']; dd = b.get('maxDrawdown') or 0
+        return (b.get('netBalance', b.get('profit', 0)) - b.get('initialAccount', 0) if 'profit' not in b else b['profit']) / dd if dd > 0 else -1e9
+    return sorted(recs, key=score, reverse=True)[:k]
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('--run', required=True); ap.add_argument('--pick', action='append', default=[]); ap.add_argument('--magics', action='append', default=[])
+    ap.add_argument('--is-to', required=True); ap.add_argument('--out', required=True); a = ap.parse_args()
+    run = os.path.abspath(a.run); env = {**os.environ, 'PV2_RUN': run}; todo = []
+    for p in a.pick:
+        sym, tag, k = p.split(':'); coll = os.path.join(run, 'collections', f'{sym}-{tag}-after.collection.json')
+        d = json.load(open(coll)); recs = d.get('records') or d
+        seen = set(); uniq = []                               # a collection holds near-copies: one per (profit, trades)
+        for r in best(recs, len(recs)):
+            key = (round(r['backtestStats'].get('profit', 0)), r['backtestStats'].get('countOfTrades'))
+            if key not in seen: seen.add(key); uniq.append(r)
+        todo += [(sym, tag, coll, r['magicNumber']) for r in uniq[:int(k)]]
+    for p in a.magics:
+        sym, tag, ms = p.split(':'); coll = os.path.join(run, 'collections', f'{sym}-{tag}-after.collection.json')
+        todo += [(sym, tag, coll, int(m)) for m in ms.split(',')]
+    out = os.path.join(run, 'pool'); S = []; failed = []
+    r = subprocess.run(['python3', '-I', os.path.join(HERE, 'pv2.py'), 'horizon', 'open'], env=env, capture_output=True, text=True)
+    print('horizon open:', (r.stdout + r.stderr).strip().splitlines()[-1:] or r.returncode, flush=True)
+    if r.returncode: sys.exit('the Data Horizon could not be opened: nothing read')      # a silent failure here gave a pool of training days only
+    try:
+        for sym, tag, coll, magic in todo:
+            f = os.path.join(out, f'{magic}-pool.json')
+            if not os.path.exists(f) or (json.load(open(f)).get('market_info') or {}).get('Data end', '')[:4] < time.strftime('%Y'):   # a file read on a closed horizon is read again
+                r = subprocess.run(['python3', '-I', os.path.join(HERE, 'builder_deals.py'), coll, str(magic), out, 'tag=pool'], env=env, capture_output=True, text=True)
+                print(sym, magic, (r.stdout + r.stderr).strip().splitlines()[-1:] or r.returncode, flush=True)
+            if not os.path.exists(f): failed.append(f'{sym} {magic}'); continue
+            d = json.load(open(f)); daily = {}
+            for x in d['deals']:
+                if not x.get('isExit'): continue
+                k = dt.datetime.fromtimestamp(x['time'] / 1000, dt.timezone.utc).strftime('%Y.%m.%d'); daily[k] = daily.get(k, 0.0) + x['profit']
+            lots = (d.get('record_stats') or {}).get('maxLots') or 0.01; per = {60: 'H1', 240: 'H4', 1440: 'D1', 30: 'M30', 15: 'M15'}.get(d['market'].get('period'), str(d['market'].get('period')))
+            S.append({'id': str(magic), 'name': f'{sym} {per} {magic} ({tag})', 'symbol': sym, 'tf': per, 'daily': daily, 'model': 'builder',
+                      'base': {'kind': 'lots', 'lots': lots, 'step': 0.01, 'min': 0.01}, 'is_to': a.is_to,
+                      'window': [(d.get('market_info') or {}).get('Data start'), (d.get('market_info') or {}).get('Data end')],
+                      'source': {'run': run, 'collection': os.path.basename(coll), 'magic': magic, 'server': d['market'].get('server')}})
+    finally:
+        r = subprocess.run(['python3', '-I', os.path.join(HERE, 'pv2.py'), 'horizon', 'train'], env=env, capture_output=True, text=True)
+        print('horizon back to training:', (r.stdout + r.stderr).strip().splitlines()[-1:] or r.returncode, flush=True)
+    json.dump({'source': f'SBP run {os.path.basename(run)}, the builder\'s own backtests on the open Data Horizon', 'model': 'builder', 'strategies': S, 'failed': failed}, open(a.out, 'w'))
+    print(json.dumps({'in_pool': len(S), 'failed': failed, 'out': a.out}))
+
+if __name__ == '__main__': main()
