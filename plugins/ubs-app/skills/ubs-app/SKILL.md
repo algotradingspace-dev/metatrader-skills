@@ -58,7 +58,7 @@ be. **Nothing in the scripts chooses for you**: no market list, no order of meth
 
 - **Read the verdict on real ticks.** The robot acts inside bars. Faster models can be far off in either direction,
   so an optimisation may use a faster model for speed, but nothing counts until it is tested on real ticks with a
-  History Quality of 100 %. Name the model beside every number.
+  History Quality of at least 95 % (`pipeline.py --min-quality`). Name the model beside every number.
 - **Real hold-out.** The optimisation window ends at the cut. The first look at anything is the untouched period
   after it. An "out-of-sample" figure from a run that was optimised over the whole history is not a hold-out.
 - **A pass is weighed against the attempts behind it.** Twelve sets on five markets are sixty chances to pass by luck.

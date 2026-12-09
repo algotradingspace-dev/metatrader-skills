@@ -132,7 +132,8 @@ The short version:
    at the bar open → **Open prices only**. Any level entry or exit (bands,
    channels, moving average, previous high/low: anything that fills inside a
    bar), trailing stops or tight targets → **Every tick based on real ticks**,
-   and the report must read "100% real ticks". Generated "Every tick" only for
+   and the report must read real ticks at 95 % History
+   Quality or more. Generated "Every tick" only for
    labelled experiments. **Never 1-minute OHLC** for anything that acts inside a
    bar: it is wrong in both directions.
 2. **Make the settings equal** to the backtest you compare with: deposit,
