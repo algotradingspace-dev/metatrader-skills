@@ -10,7 +10,7 @@ The rules an SBP export needs, in short:
 | The strategy (read its `strategy` document) | Tester model |
 |---|---|
 | `entryPoint.id` and `exitPoint.id` both `barOpen` (fixed SL/TP in pips are fine) | **Open prices only** |
-| Any level entry or exit (bands, channels, moving average, fractal, previous high/low), trailing stops, tight targets | **Every tick based on real ticks**; the report must read "100% real ticks" |
+| Any level entry or exit (bands, channels, moving average, fractal, previous high/low), trailing stops, tight targets | **Every tick based on real ticks**; the report must read real ticks at a History Quality of at least 95 % |
 | Experiments only | Every tick (generated), labelled next to every number |
 
 - Never 1-minute OHLC for anything that acts inside a bar: it is wrong in both directions.

@@ -1,7 +1,7 @@
 {
   "name": "metatrader-ai",
   "description": "MetaTrader 5's AI features: its MCP servers (terminal and MetaEditor), the built-in AI Assistant and outside MCP servers in it. Backtests and optimizations that tell the truth, the right tester model, writing and compiling Expert Advisors, and keeping the AI away from real trades.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "author": { "name": "Algo Trading Space", "url": "https://algotradingspace.com" },
   "homepage": "https://github.com/algotradingspace-dev/trader-skills/tree/main/plugins/metatrader-ai",
   "license": "MIT",

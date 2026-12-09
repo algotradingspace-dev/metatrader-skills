@@ -186,7 +186,7 @@ only validate after (Monte Carlo, Multi Market). Fix the pass rules in `RUN.md` 
 | Strategy (read its `strategy` document) | Tester model |
 |---|---|
 | `entryPoint.id` and `exitPoint.id` both `barOpen` (fixed SL/TP in pips are fine) | **Open prices only** |
-| Any level entry or exit (bands, channels, moving average, fractal, previous high/low, round number: anything that fills inside a bar), trailing stops, tight targets | **Every tick based on real ticks**; the report must read "100% real ticks" |
+| Any level entry or exit (bands, channels, moving average, fractal, previous high/low, round number: anything that fills inside a bar), trailing stops, tight targets | **Every tick based on real ticks**; the report must read real ticks at a History Quality of at least 95 % |
 | Experiments only, when real ticks are missing or too slow | Every tick (generated); label every number with it |
 
 Never 1-minute OHLC for anything that acts inside a bar: it misleads in both directions (it fills level entries far

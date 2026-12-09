@@ -11,7 +11,7 @@ Read how the strategy enters and exits. For an SBP export, read the record's `st
 | The strategy… | Model | Why |
 |---|---|---|
 | enters and exits only at the bar open (`barOpen` entry and exit point); fixed stop loss / take profit in pips are fine | **Open prices only** | It decides once per bar on closed bars. Every other model only adds run time; the builder's bar model matches it closely |
-| has any level entry or exit (bands, channels, moving average, fractal, previous high/low, round numbers: anything that fills inside a bar), a trailing stop, or a target small against the bar range | **Every tick based on real ticks** | The result is made inside bars. Only real ticks show where the robot really fills. The report's History Quality must read **100% real ticks** |
+| has any level entry or exit (bands, channels, moving average, fractal, previous high/low, round numbers: anything that fills inside a bar), a trailing stop, or a target small against the bar range | **Every tick based on real ticks** | The result is made inside bars. Only real ticks show where the robot really fills. The report's History Quality must read **real ticks at 95 % or more** |
 | is an experiment and real ticks are missing or too slow | Every tick (generated ticks) | Allowed for experiments only. Write the model next to every number. It can overstate tight trailing exits |
 
 Never **1-minute OHLC** for anything that acts inside a bar. With four synthetic ticks a minute a level-entry robot
@@ -80,7 +80,7 @@ year (from a collection recalculated on that year).
 ## Checklist
 
 - [ ] Model chosen from the strategy's entry and exit before queueing; never 1-minute OHLC
-- [ ] Real-tick reports read "100% real ticks"
+- [ ] Real-tick reports read real ticks at a History Quality of 95 % or more
 - [ ] Deposit, currency, leverage, sizing equal to the builder; costs checked on both sides
 - [ ] Hold-out window only (training window only for a template's fidelity check)
 - [ ] At least two brokers

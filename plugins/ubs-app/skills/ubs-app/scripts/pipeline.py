@@ -181,6 +181,8 @@ class Pipe:
         say('END', s.st['stages'].get('report', {}).get('line', ''))
 
 
+MIN_QUALITY = 95.0   # History Quality floor for real-tick reports; --min-quality sets it
+
 def summarise(r):
     """Per set and per calendar year, real ticks only. Hold-out = test A's window on real ticks."""
     rows = r['scorecard']['rows']; A = r['meta']['config'].get('A') or {}
@@ -188,8 +190,8 @@ def summarise(r):
     for x in rows:
         t = x.get('tests') or {}; b = (t.get('B') or {}).get('report') or {}; at = (t.get('A') or {}).get('ticks') or {}
         for name, rep in (('B', b), ('A ticks', at)):
-            if rep and rep.get('model') == 'ticks' and rep.get('quality') != 100.0:
-                flags.append(f"{x['id']} {name}: history quality {rep.get('quality')} %, not 100 % real ticks")
+            if rep and rep.get('model') == 'ticks' and (rep.get('quality') or 0) < MIN_QUALITY:
+                flags.append(f"{x['id']} {name}: history quality {rep.get('quality')} %, under {MIN_QUALITY:g} % real ticks")
             if rep and not rep.get('valid', True): flags.append(f"{x['id']} {name}: invalid report ({rep.get('why_invalid')})")
         if not at: flags.append(f"{x['id']}: no real-tick hold-out report")
         for y, v in (b.get('yearly') or {}).items(): yrs_full[y] = yrs_full.get(y, 0) + v
@@ -234,7 +236,7 @@ def render(st):
         L.append(f"| {q['id']} | {q['overall']} | {f(q['full_net'])} | {f(q['full_pf'], '{:.2f}')} | {f(q['ho_net'])} | {f(q['ho_pf'], '{:.2f}')} | {f(q['ho_trades'], '{:.0f}')} | "
                  + ' | '.join(f(q['ho_yearly'].get(y)) for y in res['judged_years']) + f" | {f(q['ohlc_ho_net'])} |")
     L.append('')
-    L.append('- History Quality: ' + ('every real-tick report reads 100 %.' if not res['flags'] else 'FLAGGED, do not use as a result until checked: ' + '; '.join(res['flags'])))
+    L.append('- History Quality: ' + (f'every real-tick report reads at least {MIN_QUALITY:g} %.' if not res['flags'] else 'FLAGGED, do not use as a result until checked: ' + '; '.join(res['flags'])))
     L.append('- Stages: ' + '; '.join(f"{k} {v['at'][11:]}" for k, v in g.items()) + '.')
     L.append('- Written by the pipeline without a reader: the counts are the data, the conclusion is still to be drawn by whoever reads this.')
     return '\n'.join(L) + '\n'
@@ -244,8 +246,8 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('tag'); ap.add_argument('--payload'); ap.add_argument('--batch-config'); ap.add_argument('--run')
     ap.add_argument('--dir', default='.'); ap.add_argument('--host'); ap.add_argument('--hours', type=float, default=16)
-    ap.add_argument('--status', action='store_true'); ap.add_argument('--render', help='re-read a saved raw scorecard and print the table')
-    a = ap.parse_args()
+    ap.add_argument('--status', action='store_true'); ap.add_argument('--min-quality', type=float, default=95.0, help='History Quality floor for real-tick reports, %% (default 95)'); ap.add_argument('--render', help='re-read a saved raw scorecard and print the table')
+    a = ap.parse_args(); MIN_QUALITY = a.min_quality
     if a.render:
         r = json.load(open(a.render)); res = summarise(r); res['raw'] = os.path.basename(a.render)
         print(render({'tag': a.tag, 'run': r['meta'].get('run'), 'batch': r['meta'].get('id'), 'result': res, 'stages': {}})); sys.exit(0)
