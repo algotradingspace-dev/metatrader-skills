@@ -106,6 +106,21 @@
       "value": 1
      }
     }
+   },
+   {
+    "id": "entryHours",
+    "presence": "required",
+    "probability": 1,
+    "fields": {
+     "fromTime": {
+      "kind": "fixed",
+      "value": "02:00"
+     },
+     "toTime": {
+      "kind": "fixed",
+      "value": "21:59"
+     }
+    }
    }
   ],
   "entryPoint": {
@@ -261,7 +276,7 @@
    },
    {
     "metricType": "minProfitFactor",
-    "value": 1.2
+    "value": 1.5
    }
   ],
   "is": [
@@ -271,7 +286,7 @@
    },
    {
     "metricType": "minProfitFactor",
-    "value": 1.2
+    "value": 1.5
    }
   ],
   "oos": [
@@ -281,7 +296,7 @@
    },
    {
     "metricType": "minProfitFactor",
-    "value": 1.1
+    "value": 1.5
    },
    {
     "metricType": "minCountOfTrades",

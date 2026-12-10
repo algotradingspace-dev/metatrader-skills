@@ -15,7 +15,8 @@ Stages: host_close -> start -> wait_run -> select -> stress -> wait_batch -> rea
   report      <tag>.result.md, a block appended to README.md in the work folder, one line through the host's log hook
 
 Run it detached (setsid nohup ... &): it lives for hours. All files go to --dir (default: the current folder).
-Rules it enforces, so nobody has to remember them: the first figure read after the cut is the untouched hold-out; a
+Rules it enforces, so nobody has to remember them: a payload that does not block new entries 22:00-02:00 server time
+is refused at start unless it carries entry_hours_exception (payload.py check); the first figure read after the cut is the untouched hold-out; a
 real-tick report below 100 % quality is flagged and never counted; clock times are read from the system."""
 import argparse, json, os, subprocess, sys, time
 
@@ -69,6 +70,11 @@ class Pipe:
             s.st['run'] = s.a.run; s.hook('cap', detach=True)
             return s.mark('start', run=s.a.run, note='adopted')
         pay = json.load(open(s.a.payload))
+        from payload import entry_check                      # rule: no new entries 22:00-02:00 server time
+        why = entry_check(pay)
+        if why and not pay.get('entry_hours_exception'):
+            raise SystemExit(f'{s.a.payload} does not block new entries 22:00-02:00 server time ({why}): '
+                             'payload.py entry-hours <payload>, or set entry_hours_exception to the reason')
         st = s.ubs(lambda u: u.get('/api/status'))
         if st.get('busy') or st.get('current'): raise SystemExit(f"Optimizer is busy: {st.get('busy')}")
         prep = s.ubs(lambda u: u.post('/api/prepare', pay)); prep = js(prep)
@@ -182,6 +188,7 @@ class Pipe:
 
 
 MIN_QUALITY = 95.0   # History Quality floor for real-tick reports; --min-quality sets it
+MIN_PF = 1.5         # nothing with a profit factor under 1.5 counts (hold-out and full history); --min-pf
 
 def summarise(r):
     """Per set and per calendar year, real ticks only. Hold-out = test A's window on real ticks."""
@@ -203,13 +210,15 @@ def summarise(r):
     cut_year = str(A.get('from', ''))[:4]
     years = sorted(y for y in yrs_ho if y > cut_year) or sorted(yrs_ho)
     n = len(sets); per_year = {y: sum(1 for q in sets if q['ho_yearly'].get(y, 0) > 0) for y in years}
-    allp = [q['id'] for q in sets if years and all(q['ho_yearly'].get(y, 0) > 0 for y in years)]
+    allp_any = [q['id'] for q in sets if years and all(q['ho_yearly'].get(y, 0) > 0 for y in years)]
+    allp = [i for i in allp_any if next(((q['ho_pf'] or 0) >= MIN_PF and (q['full_pf'] or 0) >= MIN_PF for q in sets if q['id'] == i), False)]
     chance = n
     for y in years: chance *= per_year[y] / n if n else 0
     return {'sets': n, 'window_full': (r['meta']['config'].get('B') or {}), 'window_holdout': A, 'judged_years': years,
             'full_by_year': {y: round(v, 2) for y, v in sorted(yrs_full.items())},
             'holdout_by_year': {y: round(v, 2) for y, v in sorted(yrs_ho.items())},
             'profitable_per_year': per_year, 'all_holdout_years': len(allp), 'all_holdout_ids': allp,
+            'all_holdout_years_any_pf': len(allp_any), 'min_pf': MIN_PF,
             'chance': round(chance, 1), 'holdout_net': round(sum((q['ho_net'] or 0) for q in sets), 2),
             'holdout_profitable': sum(1 for q in sets if (q['ho_net'] or 0) > 0),
             'verdicts': {v: sum(1 for q in sets if q['overall'] == v) for v in sorted({q['overall'] for q in sets}, key=str)},
@@ -226,7 +235,8 @@ def render(st):
          f"Hold-out, per calendar year (sum of all sets): " + ', '.join(f'{y} {v:+,.0f}' for y, v in hy.items()) + f"; whole window {res['holdout_net']:+,.0f}.",
          f"- Profitable on the whole hold-out: {res['holdout_profitable']} of {res['sets']}. Per judged year: "
          + ', '.join(f"{y}: {n}" for y, n in res['profitable_per_year'].items())
-         + f". Profitable in every judged year ({', '.join(res['judged_years'])}): **{res['all_holdout_years']}**"
+         + f". Profitable in every judged year ({', '.join(res['judged_years'])}) with PF >= {res.get('min_pf', 1.5):g} on the hold-out and the full history: **{res['all_holdout_years']}**"
+         + (f" (any PF: {res['all_holdout_years_any_pf']})" if 'all_holdout_years_any_pf' in res else '')
          + (f" ({', '.join(res['all_holdout_ids'])})" if res['all_holdout_ids'] else '') + f"; chance alone expects {res['chance']}.",
          f"- App verdicts: " + ', '.join(f'{n} {v}' for v, n in res['verdicts'].items()) + '.',
          '', '| Set | verdict | full net | full PF | hold-out net | hold-out PF | trades | ' + ' | '.join(res['judged_years']) + ' | hold-out on OHLC |',
@@ -246,8 +256,8 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('tag'); ap.add_argument('--payload'); ap.add_argument('--batch-config'); ap.add_argument('--run')
     ap.add_argument('--dir', default='.'); ap.add_argument('--host'); ap.add_argument('--hours', type=float, default=16)
-    ap.add_argument('--status', action='store_true'); ap.add_argument('--min-quality', type=float, default=95.0, help='History Quality floor for real-tick reports, %% (default 95)'); ap.add_argument('--render', help='re-read a saved raw scorecard and print the table')
-    a = ap.parse_args(); MIN_QUALITY = a.min_quality
+    ap.add_argument('--status', action='store_true'); ap.add_argument('--min-pf', type=float, default=1.5, help='profit factor floor, hold-out and full history'); ap.add_argument('--min-quality', type=float, default=95.0, help='History Quality floor for real-tick reports, %% (default 95)'); ap.add_argument('--render', help='re-read a saved raw scorecard and print the table')
+    a = ap.parse_args(); MIN_QUALITY = a.min_quality; MIN_PF = a.min_pf
     if a.render:
         r = json.load(open(a.render)); res = summarise(r); res['raw'] = os.path.basename(a.render)
         print(render({'tag': a.tag, 'run': r['meta'].get('run'), 'batch': r['meta'].get('id'), 'result': res, 'stages': {}})); sys.exit(0)

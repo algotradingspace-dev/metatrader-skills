@@ -4,7 +4,7 @@ Changes builder settings (Data Horizon, generator config, collection options); `
 anything and it refuses unless every record came from this run folder.
 
   cd <run folder>   (or PV2_RUN=<run folder>)
-  pv2.py horizon train | <YEAR> | open   set and verify the Data Horizon (label GMT+2 always)
+  pv2.py horizon train | <YEAR> | open | unseen   set and verify the Data Horizon (label GMT+2 always)
   pv2.py config                          write config/<variant>.config.json for every variant (no builder call)
   pv2.py gen <variant> <SYMBOL> [min]    apply config, run, export -> collections/<SYMBOL>-<variant>-after.collection.json
   pv2.py coll <capacity> <similar 0|1> <resolve 0|1> <sortKey>   collection options (global in the app)
@@ -44,6 +44,8 @@ def log(*a):
 
 def window(name):
     if name == 'train': return TRAIN
+    if name == 'unseen':   # every day after the training window, 60 days of warm-up
+        return (time.strftime('%Y-%m-%d', time.gmtime(time.mktime(time.strptime(TRAIN[2], '%Y-%m-%d')) - 60 * 86400)), TRAIN[2], DATA_END)
     if name == 'open': return (TRAIN[0], TRAIN[1], DATA_END)     # training window plus every unseen day after it was documented, not written)
     y = int(name)
     warm = time.strftime('%Y-%m-%d', time.gmtime(time.mktime(time.strptime(f'{y}-01-01', '%Y-%m-%d')) - 60 * 86400))
@@ -107,11 +109,11 @@ def horizon(s, name):
 
 # ---------- generator config ----------
 CRITERIA = {
-    'full': [{'metricType': 'minProfitFactor', 'value': 1.1}, {'metricType': 'maxEquityDDPercent', 'value': 10},
+    'full': [{'metricType': 'minProfitFactor', 'value': 1.5}, {'metricType': 'maxEquityDDPercent', 'value': 10},
              {'metricType': 'minReturnToDrawdown', 'value': 3}, {'metricType': 'minCountOfTrades', 'value': 300}],
-    'is': [{'metricType': 'minProfitFactor', 'value': 1.15}, {'metricType': 'minReturnToDrawdown', 'value': 2},
+    'is': [{'metricType': 'minProfitFactor', 'value': 1.5}, {'metricType': 'minReturnToDrawdown', 'value': 2},
            {'metricType': 'minCountOfTrades', 'value': 150}],
-    'oos': [{'metricType': 'minNetProfit', 'value': 0}, {'metricType': 'minProfitFactor', 'value': 1.1},
+    'oos': [{'metricType': 'minNetProfit', 'value': 0}, {'metricType': 'minProfitFactor', 'value': 1.5},
             {'metricType': 'minReturnToDrawdown', 'value': 1.5}, {'metricType': 'minCountOfTrades', 'value': 60}],
 }
 VARIANTS = {  # P = proposed; every other variant changes exactly one thing
@@ -143,6 +145,20 @@ def build(variant, minutes):
         d['template']['entryRules']['max'] = 1; d['template']['exitRules']['max'] = 1
     if ch.get('nocriteria'):
         d['criteria'] = {'full': [], 'is': [], 'oos': []}
+    # Rule: no new entries 22:00-02:00 server time (the rollover hours; a broker's 00:00 bar can open away from the
+    # previous close and fake an edge). The base config carries Entry Hours 02:00-21:59; a run config without it must
+    # say why in "entry_hours_exception", or nothing is generated.
+    if not any(f.get('id') == 'entryHours' for f in d['template']['features']) and not base.get('entry_hours_exception'):
+        raise SystemExit('config has no Entry Hours feature (rule: no new entries 22:00-02:00). Add it, or set '
+                         '"entry_hours_exception": "<why>" in the run config.')
+    # Rule: nothing with a profit factor under 1.5. Every window that has criteria needs minProfitFactor >= 1.5,
+    # unless the run config says why in "pf_floor_exception" (DIAG has no criteria on purpose).
+    if not base.get('pf_floor_exception'):
+        for w, cs in d['criteria'].items():
+            pf = [c for c in cs if c.get('metricType') == 'minProfitFactor']
+            if cs and (not pf or pf[0]['value'] < 1.5):
+                raise SystemExit(f'criteria {w}: profit factor floor under 1.5 (rule). Raise it, or set '
+                                 '"pf_floor_exception": "<why>" in the run config.')
     return d
 
 

@@ -55,7 +55,7 @@
  "expert": "",
  "deposit": "",
  "criteria": {
-  "min_pf": 1.1,
+  "min_pf": 1.5,
   "min_rf": 1,
   "min_trades_per_year": 7.7,
   "min_payoff": 0,
@@ -78,7 +78,7 @@
   "tick_caution_ratio": 0.5,
   "tick_min_trades": 10,
   "tick_dd_mult": 1.5,
-  "tick_min_pf": 0,
+  "tick_min_pf": 1.5,
   "tick_trades_diff_pct": 10,
   "tick_winrate_diff_pts": 10,
   "perturb_pass": 0.7,

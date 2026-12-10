@@ -1,0 +1,28 @@
+{
+ "_about": "No new entries 22:00-02:00 broker server time (daily rollover: the 00:00 bar can open away from the previous close, trading pauses and spreads are wide, which fakes an edge). payload.py applies this to every payload it builds; pipeline.py refuses a payload without it unless the payload carries entry_hours_exception (a reason). Times are the UBS EA's 'Trading hours' block: entries allowed from start to end on every listed day, server clock. Exits are not blocked (KillOpen false). KillPending true deletes pending orders when the window closes, so an order placed before 22:00 cannot fill in the blocked hours. Change the values here or per payload with --entry-hours, never in the script.",
+ "use": "UseTradingTimeZones",
+ "time_source": {
+  "key": "Time_Source",
+  "value": "2",
+  "means": "broker (server) clock"
+ },
+ "start": "02:00",
+ "end": "21:59",
+ "days": [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday"
+ ],
+ "kill_pending": {
+  "key": "KillPending",
+  "value": "true"
+ },
+ "kill_open": {
+  "key": "KillOpen",
+  "value": "false"
+ }
+}
