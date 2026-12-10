@@ -15,6 +15,7 @@ built on it), Dec 2026. "Verified" = scripts ran it unattended and checked what 
   marks a failed call.
 - **HTTP 429**: one key has one rate limit across every process using it. The body carries `retryAfter` (seconds);
   wait that long and send the same request again. Pacing all calls about 0.35 s apart avoids most 429s.
+  The circuit breaker, a 429 inside a tool result and plan gates: `bridge-limits.md`.
 - **HTTP 504 Gateway Time-out** happens on single `ui_set_option` calls under load: wait about 20 s and set the
   same option again; it is safe to repeat.
 

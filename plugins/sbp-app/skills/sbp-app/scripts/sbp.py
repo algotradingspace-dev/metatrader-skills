@@ -5,6 +5,8 @@ key shares both. A burst of requests (for example a documentation crawl) can get
 and break it, and two scripts driving the same tab navigate each other's pages away ("exactly one ui_* call runs at a
 time per device"). So this client:
   - paces every request of a key across all processes on this machine and waits out HTTP 429;
+  - holds every process through a rate limit (the full retryAfter) and a circuit breaker (5, 10, 20 minutes),
+    and never retries a plan gate (references/bridge-limits.md);
   - lets exactly one ui_* call run at a time per device (file lock);
   - lets a long job own the device (`with s.own_device('what for'):`); other scripts then refuse to drive the UI
     instead of silently navigating the page away.
@@ -33,6 +35,7 @@ import contextlib, hashlib, json, os, sys, time, urllib.error, urllib.request
 URL = os.environ.get('SBP_MCP_URL', 'https://sai.forexsb.com/mcp')
 MIN_GAP = float(os.environ.get('SBP_MIN_GAP', '0.35'))
 STATE_ROOT = os.path.expanduser(os.environ.get('SBP_STATE_DIR', '~/.cache/sbp-mcp'))
+BREAKER_TEXT = 'circuit breaker is open'
 
 if os.name == 'nt':
     import msvcrt
@@ -85,6 +88,48 @@ class Sbp:
         self.info = r.get('result', {})
         self._rpc('notifications/initialized', None, notify=True)
 
+    # ---- bridge holds (references/bridge-limits.md) ----
+    # A 429 / rate_limited is a soft throttle: wait retryAfter, then one call. "Circuit breaker is open" is a hard lockout
+    # that every further call keeps latched. Both set a hold that EVERY process of this key waits out before its next
+    # request; the breaker backs off 5, 10, 20 minutes and the first request after the hold is the single probe. Plan
+    # gates (plan_denied, plan-required) are never retried here.
+    def _hold(self, update=None):
+        with open(os.path.join(self.state, 'hold'), 'a+') as f:
+            _lock(f)
+            try:
+                f.seek(0)
+                try: h = json.loads(f.read() or '{}')
+                except ValueError: h = {}
+                if update and update(h):
+                    f.seek(0); f.truncate(); f.write(json.dumps(h)); f.flush()
+                return h
+            finally:
+                _unlock(f)
+
+    def _trip(self, kind, seconds=None):
+        def upd(h):
+            now = time.time()
+            if kind == 'breaker':
+                h['level'] = h.get('level', 0) + 1
+                h['until'] = max(h.get('until', 0), now + min(1200, 300 * 2 ** (h['level'] - 1)))
+            else:
+                h['until'] = max(h.get('until', 0), now + float(seconds or 15) + 1)
+            h['why'] = kind
+            return True
+        h = self._hold(upd)
+        print(f'sbp: bridge {kind} hold until {time.strftime("%H:%M:%S", time.localtime(h["until"]))} (all processes)',
+              file=sys.stderr, flush=True)
+
+    def _hold_clear(self):
+        def upd(h):
+            if not h.get('level'): return False
+            h['level'] = 0; return True
+        self._hold(upd)
+
+    def _hold_wait(self):
+        until = self._hold().get('until', 0)
+        if until > time.time(): time.sleep(until - time.time())
+
     # ---- transport: paced across processes, waits out 429 ----
     def _pace(self):
         with open(os.path.join(self.state, 'pace'), 'a+') as f:
@@ -109,6 +154,7 @@ class Sbp:
         if self.sid: h['Mcp-Session-Id'] = self.sid
         raw, ct = '', ''
         for attempt in range(9):
+            self._hold_wait()                              # a rate or breaker hold set by any process of this key
             self._pace()
             req = urllib.request.Request(URL, data=json.dumps(body).encode(), headers=h, method='POST')
             try:
@@ -118,10 +164,12 @@ class Sbp:
                 break
             except urllib.error.HTTPError as e:
                 msg = e.read().decode('utf-8', 'replace')[:500]
-                if e.code == 429 and attempt < 8:
+                if BREAKER_TEXT in msg.lower():            # hard lockout: hold everyone, do not retry here
+                    self._trip('breaker'); return {'error': {'code': e.code, 'message': msg}}
+                if e.code == 429 and attempt < 8:          # soft throttle: wait the full retryAfter
                     try: wait = float(json.loads(msg).get('retryAfter', 15))
                     except Exception: wait = 15
-                    time.sleep(min(60, wait + 1)); continue
+                    self._trip('rate', wait); continue
                 return {'error': {'code': e.code, 'message': msg}}
         if notify or not raw.strip(): return {}
         if 'text/event-stream' in ct:
@@ -139,7 +187,25 @@ class Sbp:
         return self._rpc('tools/list', {}).get('result', {}).get('tools', [])
 
     def call(self, tool, **args):
-        """Any tool. Returns structuredContent when the server gives it, else parsed JSON text, else {'text': ...}."""
+        """Any tool. Returns structuredContent when the server gives it, else parsed JSON text, else {'text': ...}.
+        A rate_limited result is waited out (retryAfter) and sent once more, up to 3 times; a circuit-breaker result sets
+        the shared hold and comes back as the error (the caller's next request waits the hold out)."""
+        for _ in range(4):
+            out = self._call(tool, **args)
+            failed = isinstance(out, dict) and (out.get('isError') or out.get('outcome') in ('rate_limited', 'error', 'failed'))
+            if not failed:                                 # only error results are read: a docs answer may quote these words
+                self._hold_clear(); return out
+            flat = json.dumps(out).lower()
+            if BREAKER_TEXT in flat:
+                self._trip('breaker'); return out
+            if 'rate_limited' in flat or 'too many requests' in flat:
+                ra = next((d.get('retryAfter') for d in (out, out.get('error'), out.get('data'))
+                           if isinstance(d, dict) and d.get('retryAfter')), None)
+                self._trip('rate', ra or 15); continue
+            return out                                     # any other error, plan gates included: no retry here
+        return out
+
+    def _call(self, tool, **args):
         r = self._rpc('tools/call', {'name': tool, 'arguments': args})
         if 'error' in r: return {'isError': True, 'error': r['error']}
         res = r.get('result', {})

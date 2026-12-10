@@ -119,6 +119,11 @@ Do NOT use for:
   `scripts/sbp.py`: it paces every request of a key across processes, waits out 429, locks the device per call and
   lets a long job own the device (`with s.own_device('what'):`). Check `python3 scripts/sbp.py who` before starting.
   When you call the MCP tools directly instead, make one call at a time and never while a script owns the device.
+- **Rate limit, circuit breaker, plan gate: three different answers.** The bridge between the tools and the app is
+  throttled per connection, whatever the plan. A 429 / `rate_limited`: wait `retryAfter`, then one call. "Circuit breaker
+  is open": stop for minutes, because every call keeps it latched, then one cheap probe. `plan_denied`: the account's
+  plan, never retry it. `sbp.py` holds every process through the first two. Poll long jobs with
+  `ui_get_operation_status wait_seconds=15`: they run in the app and cost no bridge calls (`references/bridge-limits.md`).
 - **Destructive actions are off by default.** The key cannot delete anything unless the user ticks Settings → SBP MCP
   server → "Allow destructive actions". Delete only what the user approved, export a backup first, and ask the user
   to untick it afterwards. Never create, pair or revoke keys, and never ask for a key or type one.
@@ -300,6 +305,7 @@ pages, handles and state keys in `references/mcp-operation.md`.
 | `references/settings-and-defaults.md` | Generator, criteria, template and collection settings: default, recommendation, what is known | Designing a run |
 | `references/mcp-operation.md` | Pages, option ids, click handles, state keys, background jobs, exports | Any `ui_*` call you are unsure of |
 | `references/api.md` | Call shapes verified by scripts: transport, 429 and 504, paging a long state, the generator's data check, Data Horizon read-back, collections, export, one strategy's trades, data checks | Writing a script, or a call answered something unexpected |
+| `references/bridge-limits.md` | Rate limits, the circuit breaker, plan gates: which failure is which, how long to wait, what `sbp.py` does | A 429, a lockout or a refused call |
 | `assets/RUN.template.md` | The run plan and log | Step 0 |
 | `scripts/sbp.py` | Paced, locked client for the Sai MCP server | Any scripted work |
 | `scripts/preflight.py`, `scripts/export_collection.py`, `scripts/year_table.py` | Pre-flight, collection export, family verdict | Steps 1, 3–5 |
