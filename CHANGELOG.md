@@ -3,6 +3,15 @@
 ## [Unreleased]
 
 ### Changed
+- **Strategy rules in sbp-app (0.3.2) and ubs-app (0.1.2)**: no new entries 22:00-02:00 server time (the daily
+  rollover fakes an edge), profit factor at least 1.5 on any figure that judges a strategy, and return to drawdown
+  at least 2 as a default a run may change. sbp-app: Entry Hours 02:00-21:59 in the base generator config, generator
+  criteria at PF 1.5 on every window, `pv2.py` refuses a config without either (`entry_hours_exception`,
+  `pf_floor_exception`), `pool.py` leaves out records that miss a rule, new `scripts/rules.py`, `pv2.py horizon
+  unseen`. ubs-app: `payload.py` switches the EA's Trading hours block on (`assets/entry-hours.json`, `entry-hours`
+  and `check` commands, `--no-entry-hours "reason"`), `pipeline.py` refuses a payload without it and counts a set
+  as held only with PF >= 1.5 on the hold-out and the full history (`--min-pf`), stress tests `min_pf` and
+  `tick_min_pf` 1.5. `propfolio.py` (both): `min_pf` 1.5 and `min_rdd` 2 gates.
 - **strategy-builder-pro is now `sbp-app`** (0.3.0), to match `ubs-app`: plugin,
   skill and folder renamed; the MCP tools are now `mcp__plugin_sbp-app_sbp__…`.
   Move over with `claude plugin uninstall strategy-builder-pro@trader-skills`

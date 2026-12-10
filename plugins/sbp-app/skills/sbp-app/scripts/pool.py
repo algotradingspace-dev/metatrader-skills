@@ -4,8 +4,9 @@
   pool.py --run <run folder> --pick GBPUSD:T0r1:10 [--pick EURCHF:T0r1:10 ...] --is-to 2022.01.01 --out pool.json
   pool.py --run <run folder> --magics GBPUSD:T0r1:123,456 ... --is-to 2022.01.01 --out pool.json
 
---pick takes the K best records of collections/<SYMBOL>-<tag>-after.collection.json, ranked by profit over drawdown
-on the TRAINING window (the export made right after the generator run), so the choice never sees the unseen years.
+--pick takes the K best records of collections/<SYMBOL>-<tag>-after.collection.json that meet the rules on the
+training window (rules.py: PF >= --min-pf 1.5, return/drawdown >= --min-rdd 2, Entry Hours 02:00-21:59), ranked by
+profit over drawdown on the TRAINING window (the export made right after the generator run), so the choice never sees the unseen years.
 For each strategy it opens the Data Horizon (the whole history), reads the builder's own deals
 (builder_deals.py), and writes the closed result per day. The Data Horizon goes back to the training window at the end.
 Changes the Editor's strategy and market and the Data Horizon; deletes nothing. About a minute per strategy.
@@ -14,7 +15,8 @@ The results are the BUILDER's backtest. Before anything is traded or reported as
 are checked in MetaTrader on the model their entry type needs (SKILL.md, step 7); a pool can be rebuilt from those
 reports with --mt5 <folder of MT5 report .json from mt5_report.py> (not built yet: say so if you need it)."""
 import argparse, datetime as dt, json, os, subprocess, sys, time
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import rules  # noqa: E402
 
 def best(recs, k):
     def score(r):
@@ -25,19 +27,35 @@ def best(recs, k):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--run', required=True); ap.add_argument('--pick', action='append', default=[]); ap.add_argument('--magics', action='append', default=[])
-    ap.add_argument('--is-to', required=True); ap.add_argument('--out', required=True); a = ap.parse_args()
+    ap.add_argument('--is-to', required=True); ap.add_argument('--out', required=True)
+    ap.add_argument('--min-pf', type=float, default=rules.PF_FLOOR); ap.add_argument('--min-rdd', type=float, default=rules.RDD_DEFAULT)
+    ap.add_argument('--entry-hours-exception', help='why records without the 22:00-02:00 entry block may enter'); a = ap.parse_args()
+    def fails(r):   # the rules on the training window (rules.py); --magics names records by hand and is checked the same way
+        b = r.get('backtestStats') or {}; why = []
+        if (b.get('profitFactor') or 0) < a.min_pf: why.append(f"PF {b.get('profitFactor', 0):.2f}")
+        if a.min_rdd and (b.get('returnToDrawdown') or 0) < a.min_rdd: why.append(f"return/drawdown {b.get('returnToDrawdown', 0):.2f}")
+        if not a.entry_hours_exception and not rules.entry_block_ok(r.get('strategy')): why.append('can enter 22:00-02:00')
+        return why
+    skipped = []
     run = os.path.abspath(a.run); env = {**os.environ, 'PV2_RUN': run}; todo = []
     for p in a.pick:
         sym, tag, k = p.split(':'); coll = os.path.join(run, 'collections', f'{sym}-{tag}-after.collection.json')
         d = json.load(open(coll)); recs = d.get('records') or d
         seen = set(); uniq = []                               # a collection holds near-copies: one per (profit, trades)
         for r in best(recs, len(recs)):
+            w = fails(r)
+            if w: skipped.append(f"{sym} {r['magicNumber']}: {', '.join(w)}"); continue
             key = (round(r['backtestStats'].get('profit', 0)), r['backtestStats'].get('countOfTrades'))
             if key not in seen: seen.add(key); uniq.append(r)
         todo += [(sym, tag, coll, r['magicNumber']) for r in uniq[:int(k)]]
     for p in a.magics:
         sym, tag, ms = p.split(':'); coll = os.path.join(run, 'collections', f'{sym}-{tag}-after.collection.json')
-        todo += [(sym, tag, coll, int(m)) for m in ms.split(',')]
+        d = json.load(open(coll)); byid = {int(r['magicNumber']): r for r in (d.get('records') or d)}
+        for m in ms.split(','):
+            w = fails(byid[int(m)]) if int(m) in byid else ['not in the collection']
+            if w: skipped.append(f'{sym} {m}: ' + ', '.join(w))
+            else: todo.append((sym, tag, coll, int(m)))
+    if skipped: print(f'{len(skipped)} records left out by the rules:', '; '.join(skipped[:20]), flush=True)
     out = os.path.join(run, 'pool'); S = []; failed = []
     r = subprocess.run(['python3', '-I', os.path.join(HERE, 'pv2.py'), 'horizon', 'open'], env=env, capture_output=True, text=True)
     print('horizon open:', (r.stdout + r.stderr).strip().splitlines()[-1:] or r.returncode, flush=True)
@@ -61,7 +79,7 @@ def main():
     finally:
         r = subprocess.run(['python3', '-I', os.path.join(HERE, 'pv2.py'), 'horizon', 'train'], env=env, capture_output=True, text=True)
         print('horizon back to training:', (r.stdout + r.stderr).strip().splitlines()[-1:] or r.returncode, flush=True)
-    json.dump({'source': f'SBP run {os.path.basename(run)}, the builder\'s own backtests on the open Data Horizon', 'model': 'builder', 'strategies': S, 'failed': failed}, open(a.out, 'w'))
+    json.dump({'source': f'SBP run {os.path.basename(run)}, the builder\'s own backtests on the open Data Horizon', 'model': 'builder', 'strategies': S, 'failed': failed, 'left_out_by_rules': skipped}, open(a.out, 'w'))
     print(json.dumps({'in_pool': len(S), 'failed': failed, 'out': a.out}))
 
 if __name__ == '__main__': main()

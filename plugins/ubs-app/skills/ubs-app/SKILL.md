@@ -59,6 +59,15 @@ be. **Nothing in the scripts chooses for you**: no market list, no order of meth
 - **Read the verdict on real ticks.** The robot acts inside bars. Faster models can be far off in either direction,
   so an optimisation may use a faster model for speed, but nothing counts until it is tested on real ticks with a
   History Quality of at least 95 % (`pipeline.py --min-quality`). Name the model beside every number.
+- **No new entries 22:00-02:00 server time.** At the daily rollover the 00:00 bar can open away from the previous
+  close, trading pauses and spreads are wide: a set that enters there shows an edge no live account gets.
+  `payload.py` switches the EA's Trading hours block on for every payload (window in `assets/entry-hours.json`,
+  default 02:00-21:59, broker clock, pending orders removed when it closes, exits never blocked); `pipeline.py`
+  refuses a payload without it unless it carries `entry_hours_exception` (a reason). `payload.py check` tells.
+- **Profit factor at least 1.5** on the hold-out and on the full history before a set counts as held
+  (`pipeline.py --min-pf`; stress tests `min_pf` / `tick_min_pf` in `assets/batch-config.holdout.json`;
+  `propfolio.py` `min_pf`). Return to drawdown at least 2 over the whole history is `propfolio.py`'s default
+  `min_rdd`; a goal may change it and says why.
 - **Real hold-out.** The optimisation window ends at the cut. The first look at anything is the untouched period
   after it. An "out-of-sample" figure from a run that was optimised over the whole history is not a hold-out.
 - **A pass is weighed against the attempts behind it.** Twelve sets on five markets are sixty chances to pass by luck.

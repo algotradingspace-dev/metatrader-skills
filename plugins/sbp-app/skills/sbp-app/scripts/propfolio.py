@@ -17,7 +17,8 @@ goal.json  see references/goals.md. Read here: account, daily_loss_pct, overall_
 
 What it does, in this order:
   1. gate     keeps strategies that made money after the cut (in every calendar year after it that has at least
-              60 unseen trading days, by default)
+              60 unseen trading days, by default), have a profit factor of at least min_pf (1.5) and a return to
+              drawdown of at least min_rdd (2) over their whole history
   2. select   equal-risk weights (each strategy scaled to the same worst drawdown), then a beam search for the
               sets of N with the best unseen-period return per unit of combined drawdown, inside the limits on
               pairwise correlation (weekly results) and drawdown overlap, one strategy per symbol by default
@@ -51,7 +52,12 @@ def bucket(dates, vals, key):
 
 # Nothing here chooses for the user or for the model: every judgement value must be in the goal file (goals.md says how to
 # choose each). DEFAULTS holds only technical settings of the arithmetic; a goal file may override them.
-DEFAULTS = {'overall_type': 'static', 'challenge_days': 0, 'beam': 300}
+DEFAULTS = {'overall_type': 'static', 'challenge_days': 0, 'beam': 300, 'min_pf': 1.5, 'min_rdd': 2.0}
+# min_pf: nothing with a profit factor under 1.5. Taken from the strategy's own 'pf' (its test) when the pool gives one,
+# else from its closed results by day after the cut (gross winning days / gross losing days). A goal may set it lower
+# only with "pf_floor_exception": "<why>".
+# min_rdd: return to drawdown over the whole tested history (net / worst drawdown of the closed results by day); a goal
+# may set another value (0 = off) and should say why.
 REQUIRED = ['account', 'daily_loss_pct', 'overall_loss_pct', 'target_pct', 'monthly_pct', 'strategies', 'distinct', 'max_corr',
             'max_dd_overlap', 'cut', 'gate', 'safety', 'variants']
 
@@ -62,6 +68,9 @@ def need(goal, extra=()):
 class Pool:
     def __init__(s, pool, goal):
         need(goal); s.g = {**DEFAULTS, **goal}
+        s.min_pf = float(s.g['min_pf'])
+        if s.min_pf < 1.5 and not s.g.get('pf_floor_exception'):
+            sys.exit('min_pf under 1.5 (rule: nothing under profit factor 1.5): raise it, or say why in "pf_floor_exception"')
         s.S = [x for x in pool['strategies'] if x.get('daily')]
         alld = sorted({d2(k) for x in s.S for k in x['daily']})
         if not alld: sys.exit('the pool has no daily results')
@@ -78,6 +87,8 @@ class Pool:
             x['v'] = v; x['dd'] = maxdd(v); x['net'] = sum(v); x['worst_day'] = min(v)
             first = min(d2(k) for k in x['daily']); x['first'] = first
             o = [v[i] for i in s.oos]; x['oos_net'] = sum(o); x['oos_dd'] = maxdd(o)
+            gw, gl = sum(p for p in o if p > 0), -sum(p for p in o if p < 0)
+            x['pf_used'], x['pf_src'] = (float(x['pf']), 'its test') if x.get('pf') is not None else ((gw / gl if gl > 0 else (99.0 if gw > 0 else 0.0)), 'by day after the cut')
             x['oos_years'] = bucket([s.dates[i] for i in s.oos], o, lambda d: d.year)
             nd = bucket([s.dates[i] for i in s.oos], [1] * len(o), lambda d: d.year)      # a year is judged from 60 unseen days on
             x['oos_years'] = {y: v for y, v in x['oos_years'].items() if nd[y] >= 60}
@@ -95,6 +106,9 @@ class Pool:
             elif g == 'every_year' and (not x['oos_years'] or min(x['oos_years'].values()) <= 0):
                 why = 'a losing year after the cut: ' + ', '.join(f'{y} {v:+.0f}' for y, v in sorted(x['oos_years'].items()))
             elif g in ('every_year', 'oos_net') and x['oos_net'] <= 0: why = f'lost after the cut ({x["oos_net"]:+.0f})'
+            if not why and x['pf_used'] < s.min_pf: why = f"profit factor {x['pf_used']:.2f} ({x['pf_src']}) under {s.min_pf:g}"
+            rdd = x['net'] / x['dd'] if x['dd'] > 0 else 0.0
+            if not why and s.g.get('min_rdd') and rdd < float(s.g['min_rdd']): why = f"return/drawdown {rdd:.2f} under {float(s.g['min_rdd']):g}"
             (out if why else keep).append((x, why))
         s.kept = [x for x, _ in keep]; s.dropped = [{'id': x['id'], 'name': x['name'], 'why': w} for x, w in out]
         return s.kept

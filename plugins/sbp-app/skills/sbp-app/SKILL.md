@@ -77,6 +77,19 @@ Do NOT use for:
 6. **No setting on trust.** Defaults favour speed. Read what each does (`kb_search`, `sbp_help`) and write down what
    you chose and why (`references/settings-and-defaults.md`).
 7. **MetaTrader last, with the model the strategy needs** (section "MetaTrader" below). Never 1-minute OHLC.
+8. **No new entries 22:00-02:00 server time.** At the daily rollover a broker's 00:00 bar often opens away from the
+   previous close, trading pauses for minutes and spreads are wide; a strategy that trades that open shows an edge
+   no live account gets. Every strategy carries Entry Hours 02:00-21:59 (bar open, server clock); exits are not
+   blocked. The base config (`assets/conservative.config.json`) has it, `scripts/pv2.py` refuses a generator config
+   without it, and `scripts/pool.py` leaves such records out. A run that needs an exception writes why
+   (`entry_hours_exception`, `--entry-hours-exception`). Strategies made without it are not judged until they are
+   recalculated with it added.
+9. **Profit factor at least 1.5 on any figure that judges a strategy** (training window, unseen years, MetaTrader).
+   Lower ones are listed in tables for the counts, never kept, pooled or proposed. Generator criteria ask 1.5 on
+   every window (`pv2.py` refuses less without `pf_floor_exception`); `pool.py --min-pf`, `propfolio.py` `min_pf`.
+10. **Return to drawdown at least 2** (net profit / largest drawdown; MetaTrader calls it recovery factor): a default,
+   a run may change it and says why (`pool.py --min-rdd`, `propfolio.py` `min_rdd`, 0 = off). The three rules live
+   in `scripts/rules.py`.
 
 ### Operating the app
 
