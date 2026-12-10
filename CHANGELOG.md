@@ -3,6 +3,11 @@
 ## [Unreleased]
 
 ### Changed
+- **sbp-app 0.3.3: the bridge's rate limit and circuit breaker.** New `references/bridge-limits.md`: a 429 /
+  `rate_limited` (wait `retryAfter`, then one call), "Circuit breaker is open" (stop for minutes, one probe), a
+  connection blip and a plan gate (never retry) are four different answers. `scripts/sbp.py` now holds every process
+  of a key through a rate limit (the full `retryAfter`, no longer capped at 60 s, also when the 429 comes inside a tool
+  result) and through a circuit breaker (5, 10, 20 minutes, then one probe), and never retries a plan gate.
 - **Strategy rules in sbp-app (0.3.2) and ubs-app (0.1.2)**: no new entries 22:00-02:00 server time (the daily
   rollover fakes an edge), profit factor at least 1.5 on any figure that judges a strategy, and return to drawdown
   at least 2 as a default a run may change. sbp-app: Entry Hours 02:00-21:59 in the base generator config, generator
